@@ -14,8 +14,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
-    "serve:ssr": "node dist/frontend/server/server.mjs",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    "serve:ssr": "node --env-file-if-exists=.env dist/frontend/server/server.mjs",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:http",
+    "test:http": "node --test test-http/ssr-server.test.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

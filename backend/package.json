@@ -9,9 +9,9 @@
   },
   "scripts": {
     "build": "nest build",
-    "start": "nest start",
+    "start": "nest start --exec \"node --env-file-if-exists=.env\"",
     "start:dev": "nest start --watch --exec \"node --env-file-if-exists=.env\"",
-    "start:prod": "node dist/main.js",
+    "start:prod": "node --env-file-if-exists=.env dist/main.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -20,7 +20,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build && npm run test:smoke",
+    "test:smoke": "node --test test-smoke/start-prod.test.mjs"
   },
   "dependencies": {
     "@fastify/helmet": "13.2.1",
