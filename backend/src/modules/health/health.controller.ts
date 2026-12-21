@@ -1,5 +1,6 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
+import { Public } from '../auth/auth.decorators.js';
 
 export interface HealthResponse {
   readonly status: 'ok';
@@ -12,6 +13,7 @@ export interface HealthResponse {
  * que no simula verificarla. Durante el apagado, Fastify responde 503.
  */
 @Controller('health')
+@Public()
 @SkipThrottle()
 export class HealthController {
   @Get()

@@ -5,6 +5,7 @@ import { IsString } from 'class-validator';
 import { AppModule } from '../src/app.module.js';
 import { createApp } from '../src/bootstrap/create-app.js';
 import { loadConfig } from '../src/config/app-config.js';
+import { Public } from '../src/modules/auth/auth.decorators.js';
 
 const ORIGIN = 'http://localhost:4200';
 const config = loadConfig({
@@ -28,6 +29,7 @@ class ProbeDto {
  * pero los guards, el pipe y el filtro globales deben comprobarse sobre una.
  */
 @Controller('__probe')
+@Public()
 class ProbeController {
   @Post()
   create(@Body() body: ProbeDto): { name: string } {
@@ -147,7 +149,9 @@ describe('manejo centralizado de errores', () => {
     const response = await app.inject({
       method: 'POST',
       url: '/api/v1/__probe/boom',
-      headers: { origin: ORIGIN },
+      // Ajuste Fase 03: las mutaciones anónimas deben ser JSON (CsrfGuard).
+      headers: { origin: ORIGIN, 'content-type': 'application/json' },
+      payload: '{}',
     });
     expect(response.statusCode).toBe(500);
     expect(response.json<{ code: string }>().code).toBe('INTERNAL_ERROR');
