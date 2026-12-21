@@ -8,9 +8,10 @@ por WARCES. Tiene dos partes:
 - **CMS propio**: panel para que el equipo de la iglesia publique y apruebe contenido
   sin tocar código ni hacer nuevos despliegues.
 
-> **Estado: Fase 02 — Persistencia.** Fase 01 aprobada. El backend se conecta a
-> PostgreSQL 17 mediante Prisma 7.10.1 con la migración inicial y el seed v0.4.
-> Todavía no hay funcionalidades de negocio (ver [Pendiente](#pendiente)).
+> **Estado: Fase 03 — Autenticación, sesiones y accesos (en auditoría).** Fases 01
+> y 02 aprobadas. El CMS tiene ingreso, sesiones, CSRF, permisos efectivos,
+> colaboradores por invitación, recuperación de acceso, auditoría y alta local del
+> propietario. Todavía no hay módulos editoriales (ver [Pendiente](#pendiente)).
 
 ## Arquitectura
 
@@ -55,6 +56,8 @@ Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lo
 | Prisma CLI / @prisma/client / @prisma/adapter-pg         | 7.10.1                                              |
 | pg (node-postgres)                                       | 8.23.1                                              |
 | yaml (lectura del contrato en pruebas de backend)        | 2.9.1                                               |
+| argon2 (hash de contraseñas Argon2id)                    | 0.45.3                                              |
+| @angular/forms (formularios del CMS)                     | 22.3.4                                              |
 
 ## Estructura del repositorio
 
@@ -67,8 +70,9 @@ faro-de-luz/
 │   │   ├── bootstrap/       Creación de la app, prefijo /api/v1, apagado ordenado
 │   │   ├── config/          Esquema de variables de entorno y configuración inyectable
 │   │   ├── common/          errors/ http/ logging/ security/ temporal/ (transversal)
-│   │   ├── infrastructure/persistence/  PrismaClient compartido y su cierre
-│   │   └── modules/health/  GET /api/v1/health
+│   │   ├── cli/             Comando local bootstrap:owner
+│   │   ├── infrastructure/  persistence/ (PrismaClient) y mail/ (Resend y buzón local)
+│   │   └── modules/         health, auth, authorization, users, audit
 │   ├── prisma/              schema, migración inicial y seed (copias del paquete BD v0.3)
 │   ├── prisma.config.ts     Configuración de Prisma CLI
 │   ├── scripts/db-seed.mjs  Ejecuta el seed
@@ -77,6 +81,7 @@ faro-de-luz/
 ├── frontend/                Angular (portal SSR + CMS CSR)
 │   └── src/app/
 │       ├── core/api/        Cliente HTTP (URL base, servicio de salud)
+│       ├── core/auth/       Sesión en memoria, interceptor CSRF, guards, formularios
 │       ├── layouts/         Estructura del portal y del CMS
 │       ├── features/public/ Páginas del portal (SSR)
 │       ├── features/cms/    Páginas del CMS (CSR, carga diferida)
@@ -84,7 +89,7 @@ faro-de-luz/
 │       └── app.routes.server.ts   Modo de renderizado por ruta (SSR / CSR)
 ├── docs/                    Documentación de ingeniería (ver docs/README.md)
 │   ├── vigente/             Versiones de referencia (Adenda v0.3, OpenAPI v0.3, BD v0.3…)
-│   ├── operacion/           Persistencia y propietario inicial
+│   ├── operacion/           Persistencia, autenticación y propietario inicial
 │   └── historico/           Versiones anteriores, obsoletas para implementar
 ├── scripts/                 check-ports.mjs, verify.mjs
 ├── .github/workflows/ci.yml Integración continua
@@ -98,17 +103,17 @@ reutilizable. Detalle de la persistencia: [docs/operacion/persistencia.md](docs/
 ### Módulos previstos del backend
 
 Siguiendo DOC-15, el backend crecerá por agrupaciones funcionales, no una tabla por
-módulo. Solo `health` existe hoy.
+módulo.
 
 | Módulo                           | Alcance                                                                        | Fase        |
 | -------------------------------- | ------------------------------------------------------------------------------ | ----------- |
 | `health`                         | Estado mínimo del servicio                                                     | 01 ✔        |
-| `auth`, `users`, `authorization` | Sesión, colaboradores, roles OWNER/ADMIN/EDITOR, 27 permisos y 45 asignaciones | 03          |
+| `auth`, `users`, `authorization` | Sesión, colaboradores, roles OWNER/ADMIN/EDITOR, 27 permisos y 45 asignaciones | 03 ✔        |
 | `content`                        | Núcleo editorial `/cms/content`: noticias, eventos, prédicas, páginas, tema    | posteriores |
 | `services`                       | Cultos habituales, especiales y excepciones                                    | posteriores |
 | `media`                          | Biblioteca de imágenes y almacenamiento                                        | posteriores |
 | `youtube`                        | Canales oficiales y comprobación oEmbed                                        | posteriores |
-| `audit`                          | Registro de auditoría                                                          | posteriores |
+| `audit`                          | Registro de auditoría (lectura `GET /cms/audit`)                               | 03 ✔        |
 | `public`                         | Lectura pública para el portal                                                 | posteriores |
 
 ## Requisitos
@@ -122,11 +127,12 @@ módulo. Solo `health` existe hoy.
 Cada parte tiene su `.env.example`. Copia el archivo a `.env` en la misma carpeta y
 cambia los valores. Los `.env` están excluidos de Git.
 
-| Archivo                 | Variables                                                                                                                                                                                                                                                                      | Para qué                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `.env.example` (raíz)   | `POSTGRES_USER`, `POSTGRES_PASSWORD` (obligatoria), `POSTGRES_DB`, `POSTGRES_PORT` (5433)                                                                                                                                                                                      | Docker Compose                     |
-| `backend/.env.example`  | `NODE_ENV`, `HOST`, `PORT`, `LOG_LEVEL`, `ALLOWED_ORIGINS` (obligatoria), `TRUST_PROXY`, `BODY_LIMIT_BYTES`, `REQUEST_TIMEOUT_MS`, `RATE_LIMIT_TTL_MS`, `RATE_LIMIT_MAX`, `DATABASE_URL` (obligatoria), `DATABASE_POOL_MAX`, `TEST_DATABASE_URL` (solo pruebas de integración) | API                                |
-| `frontend/.env.example` | `HOST`, `PORT`, `NG_ALLOWED_HOSTS`, `BACKEND_URL`                                                                                                                                                                                                                              | Servidor SSR y proxy de desarrollo |
+| Archivo                          | Variables                                                                                                                                                                                                                                                                                                                  | Para qué                           |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| `.env.example` (raíz)            | `POSTGRES_USER`, `POSTGRES_PASSWORD` (obligatoria), `POSTGRES_DB`, `POSTGRES_PORT` (5433)                                                                                                                                                                                                                                  | Docker Compose                     |
+| `backend/.env.example`           | `NODE_ENV`, `HOST`, `PORT`, `LOG_LEVEL`, `ALLOWED_ORIGINS` (obligatoria), `TRUST_PROXY`, `BODY_LIMIT_BYTES`, `REQUEST_TIMEOUT_MS`, `RATE_LIMIT_TTL_MS`, `RATE_LIMIT_MAX`, `DATABASE_URL` (obligatoria), `DATABASE_POOL_MAX`, `TEST_DATABASE_URL` (solo pruebas de integración)                                             | API                                |
+| `backend/.env.example` (Fase 03) | `CSRF_SECRET`, `PUBLIC_APP_URL`, `AUTH_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_WINDOW_MS`, `AUTH_RATE_LIMIT_MAX_ENTRIES`, `MAIL_TRANSPORT`, `MAIL_FROM`, `MAIL_FILE_DIR`, `MAIL_TIMEOUT_MS`, `RESEND_API_KEY`. Detalle en [docs/operacion/autenticacion.md](docs/operacion/autenticacion.md#variables-de-entorno-nuevas-backend) | Sesiones, CSRF, correo y límites   |
+| `frontend/.env.example`          | `HOST`, `PORT`, `NG_ALLOWED_HOSTS`, `BACKEND_URL`                                                                                                                                                                                                                                                                          | Servidor SSR y proxy de desarrollo |
 
 Cómo se cargan:
 
@@ -145,7 +151,9 @@ Cómo se cargan:
 
 El backend valida sus variables al arrancar, sin excepciones. Si falta alguna o es
 incorrecta, se detiene con código 1 y un mensaje que nombra la variable (nunca su
-valor). En producción solo acepta orígenes `https`.
+valor). En producción solo acepta orígenes `https` y exige `CSRF_SECRET`,
+`PUBLIC_APP_URL` (https) y `MAIL_TRANSPORT=resend`. `TRUST_PROXY=true` se rechaza:
+usa `false`, un número de proxies (1 en Render) o una lista de IP/CIDR.
 
 ## Puesta en marcha
 
@@ -164,6 +172,7 @@ npm ci                          # también genera el cliente Prisma
 npm run db:migrate              # migración inicial (solo la primera vez)
 npm run db:seed                 # roles y permisos; se puede repetir
 npm run db:test:provision       # rol y base desechables de pruebas (para test:integration)
+npm run build && npm run bootstrap:owner   # una sola vez: propietario inicial (interactivo)
 npm run start:dev
 
 # Terminal 3 — frontend en http://localhost:4200
@@ -175,28 +184,33 @@ npm start
 En Windows (cmd o PowerShell), usa `copy` en lugar de `cp`.
 
 - `http://localhost:4200/` — portal, renderizado en el servidor.
-- `http://localhost:4200/cms` — CMS, renderizado en el navegador; muestra si la API
-  responde a través del proxy `/api`.
+- `http://localhost:4200/cms` — CMS, renderizado en el navegador. Pide iniciar
+  sesión; con sesión muestra el estado de la API, la cuenta y sus permisos.
+- En desarrollo los correos (invitación, recuperación) se guardan como JSON en
+  `backend/.mail-outbox/` (`MAIL_TRANSPORT=file`); no se envía nada.
+
+Alta del propietario inicial: [docs/operacion/propietario-inicial.md](docs/operacion/propietario-inicial.md).
 
 El servidor nunca migra ni ejecuta el seed por sí mismo. Para borrar los datos
 locales: `docker compose down -v` (después repite `db:migrate` y `db:seed`).
 
 ## Pruebas y validación
 
-| Comando                    | Dónde    | Qué hace                                                                                                                                                                                            |
-| -------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`                 | backend  | Pruebas unitarias (Vitest)                                                                                                                                                                          |
-| `npm run test:e2e`         | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                                                                                                                                  |
-| `npm run test:contract`    | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01                                                                                                       |
-| `npm run test:smoke`       | backend  | Arranque compilado con y sin `.env` (tras el build)                                                                                                                                                 |
-| `npm run test:integration` | backend  | PostgreSQL real (`TEST_DATABASE_URL`): migración, catálogo físico, seed, integridad, transacciones, ciclo de vida, fechas y aislamiento. Requiere `docker compose up` y `npm run db:test:provision` |
-| `npm test`                 | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                                                                                                                          |
-| `npm run test:http`        | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build)                                                                                                              |
-| `npm run lint`             | ambos    | ESLint                                                                                                                                                                                              |
-| `npm run typecheck`        | ambos    | Comprobación de tipos de TypeScript                                                                                                                                                                 |
-| `npm run format:check`     | ambos    | Prettier                                                                                                                                                                                            |
-| `npm run verify`           | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                                                                                                                                 |
-| `node scripts/verify.mjs`  | raíz     | Backend, integración con PostgreSQL, frontend y validación de Docker Compose                                                                                                                        |
+| Comando                                  | Dónde    | Qué hace                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm test`                               | backend  | Pruebas unitarias (Vitest)                                                                                                                                                                                                                                                                                                                 |
+| `npm run test:e2e`                       | backend  | Pruebas e2e sobre la app real con Fastify `inject`, incluida la matriz de rutas frente a OpenAPI (16 operaciones de la Fase 03 + `/health`)                                                                                                                                                                                                |
+| `npm run test:contract`                  | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01                                                                                                                                                                                                                                              |
+| `npm run test:smoke`                     | backend  | Arranque compilado con y sin `.env`, y `bootstrap:owner` sin terminal (tras el build)                                                                                                                                                                                                                                                      |
+| `npm run test:integration`               | backend  | PostgreSQL real (`TEST_DATABASE_URL`): migración, catálogo físico, seed, integridad, transacciones, ciclo de vida, fechas y aislamiento; autenticación, sesiones, CSRF, colaboradores, invitaciones, recuperación, auditoría, concurrencia, alta del propietario y HTTPS local. Requiere `docker compose up` y `npm run db:test:provision` |
+| `npm test`                               | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                                                                                                                                                                                                                                                                 |
+| `npm run test:http`                      | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404, Cache-Control y que el CMS no lleve datos privados (tras el build)                                                                                                                                                                                                                 |
+| `node test-browser/cms-auth.browser.mjs` | frontend | Recorrido manual en Chrome sin interfaz (ver [autenticacion.md](docs/operacion/autenticacion.md#recorrido-en-navegador-manual))                                                                                                                                                                                                            |
+| `npm run lint`                           | ambos    | ESLint                                                                                                                                                                                                                                                                                                                                     |
+| `npm run typecheck`                      | ambos    | Comprobación de tipos de TypeScript                                                                                                                                                                                                                                                                                                        |
+| `npm run format:check`                   | ambos    | Prettier                                                                                                                                                                                                                                                                                                                                   |
+| `npm run verify`                         | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                                                                                                                                                                                                                                                                        |
+| `node scripts/verify.mjs`                | raíz     | Backend, integración con PostgreSQL, frontend y validación de Docker Compose                                                                                                                                                                                                                                                               |
 
 ## Compilación
 
@@ -240,7 +254,7 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
   crear módulos, interfaces ni endpoints vacíos por adelantado.
 - **Secretos**: nunca en el repositorio; la CI ejecuta gitleaks.
 
-## Qué hay implementado (Fases 01 y 02)
+## Qué hay implementado (Fases 01, 02 y 03)
 
 **Backend**
 
@@ -262,6 +276,14 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
   único `PrismaClient` inyectable con pool acotado y cerrado al apagar, migración
   inicial y seed v0.4 del paquete BD v0.3 sin cambios, utilidad de fechas civiles y
   pruebas de integración sobre PostgreSQL real.
+- Autenticación y accesos (Fase 03): 16 operaciones del contrato (8 `/auth`, 7
+  `/cms/users` y `/cms/permissions`, 1 `/cms/audit`). Sesión opaca en cookie
+  `__Host-faro_session` de 8 horas (solo su SHA-256 en la base), CSRF ligado a la
+  sesión, Argon2id, permisos efectivos (rol + ALLOW − DENY) con reglas de
+  delegación para ADMIN, invitaciones de 48 h, recuperación de 30 min con respuesta
+  neutra, límite de intentos en memoria, correo por Resend (sin contratar) o buzón
+  local, y auditoría sin secretos. Ver [docs/operacion/autenticacion.md](docs/operacion/autenticacion.md).
+- `npm run bootstrap:owner`: alta local, única y transaccional del propietario.
 
 **Frontend**
 
@@ -269,15 +291,20 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
 - Portal con SSR por solicitud (sin prerender ni caché del HTML).
 - CMS con CSR y carga diferida.
 - Cliente HTTP que consulta `/api/v1/health`.
+- CMS (Fase 03): iniciar sesión, recuperar acceso, crear contraseña desde el enlace,
+  aceptar invitación, cambiar contraseña y cerrar sesión, con rutas protegidas.
+  Sesión y token CSRF solo en memoria. No es el diseño definitivo del CMS.
 
 ## Pendiente
 
 - **Confirmaciones del pastor**: alcance de ADMIN, canales reales de YouTube y
   política de revisión (ver `docs/README.md`).
-- **Fase 03**: autenticación (sesión opaca, CSRF, Argon2id), usuarios, roles y
-  permisos, y alta del propietario inicial
-  ([docs/operacion/propietario-inicial.md](docs/operacion/propietario-inicial.md)).
+- **Auditoría de la Fase 03** por Codex. No se inicia la Fase 04 sin aprobación.
+- **Pantallas de gestión de colaboradores y de auditoría** en el CMS (la API ya
+  existe; las pantallas llegan con el diseño del CMS).
+- **Limpieza periódica** de sesiones y tokens vencidos.
+- **Resend**: contratación y clave real (fuera del repositorio).
 - **Observación R01** de la Fase 01 (caché de `media/` sin hash).
-- **Fases posteriores**: contenido editorial, cultos, multimedia, YouTube, Resend,
-  auditoría, portal real, diseño visual, Swagger generado desde NestJS y
+- **Fases posteriores**: contenido editorial, cultos, multimedia, YouTube,
+  portal real, diseño visual, Swagger generado desde NestJS y
   comparación con el contrato, despliegue en Render.
