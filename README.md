@@ -117,33 +117,44 @@ cambia los valores. Los `.env` están excluidos de Git.
 | `backend/.env.example`  | `NODE_ENV`, `HOST`, `PORT`, `LOG_LEVEL`, `ALLOWED_ORIGINS` (obligatoria), `TRUST_PROXY`, `BODY_LIMIT_BYTES`, `REQUEST_TIMEOUT_MS`, `RATE_LIMIT_TTL_MS`, `RATE_LIMIT_MAX` | API                                |
 | `frontend/.env.example` | `HOST`, `PORT`, `NG_ALLOWED_HOSTS`, `BACKEND_URL`                                                                                                                        | Servidor SSR y proxy de desarrollo |
 
-El backend valida sus variables al arrancar. Si falta alguna o es incorrecta, se
-detiene con un mensaje que nombra la variable (nunca su valor). En producción solo
-acepta orígenes `https`.
+Cómo se cargan:
+
+- **Backend.** `npm run start:dev`, `npm start` y `npm run start:prod` cargan
+  `backend/.env` si existe (`node --env-file-if-exists=.env`). Las variables ya
+  exportadas en el entorno tienen prioridad sobre el archivo. En el hosting no hace
+  falta `.env`: basta con definir las variables en el servicio.
+- **Servidor SSR.** `npm run serve:ssr` carga `frontend/.env` de la misma forma.
+- **`ng serve`** no lee `.env`. Si necesitas otro backend, exporta `BACKEND_URL` antes
+  de ejecutarlo.
+- **Docker Compose** lee el `.env` de la raíz.
+
+El backend valida sus variables al arrancar, sin excepciones. Si falta alguna o es
+incorrecta, se detiene con código 1 y un mensaje que nombra la variable (nunca su
+valor). En producción solo acepta orígenes `https`.
 
 ## Puesta en marcha
 
-```bash
-# 0. Comprobar que los puertos 3000, 4200 y 5433 están libres
-node scripts/check-ports.mjs
+Desde la raíz del repositorio, en tres terminales:
 
-# 1. PostgreSQL
+```bash
+# Terminal 1 — comprobar puertos (3000, 4200, 5433) y arrancar PostgreSQL
+node scripts/check-ports.mjs
 cp .env.example .env            # y cambia POSTGRES_PASSWORD
 docker compose up -d --wait     # espera a que el healthcheck esté en "healthy"
 
-# 2. Backend (http://localhost:3000/api/v1/health)
+# Terminal 2 — backend en http://localhost:3000/api/v1/health
 cd backend
 cp .env.example .env
 npm ci
 npm run start:dev
 
-# 3. Frontend (http://localhost:4200)
+# Terminal 3 — frontend en http://localhost:4200
 cd frontend
 npm ci
 npm start
 ```
 
-En Windows, usa `copy` en lugar de `cp`.
+En Windows (cmd o PowerShell), usa `copy` en lugar de `cp`.
 
 - `http://localhost:4200/` — portal, renderizado en el servidor.
 - `http://localhost:4200/cms` — CMS, renderizado en el navegador; muestra si la API
@@ -154,23 +165,40 @@ la Fase 02. Para borrar los datos locales: `docker compose down -v`.
 
 ## Pruebas y validación
 
-| Comando                   | Dónde    | Qué hace                                           |
-| ------------------------- | -------- | -------------------------------------------------- |
-| `npm test`                | backend  | Pruebas unitarias (Vitest)                         |
-| `npm run test:e2e`        | backend  | Pruebas e2e sobre la app real con Fastify `inject` |
-| `npm test`                | frontend | Pruebas unitarias (Vitest vía Angular CLI)         |
-| `npm run lint`            | ambos    | ESLint                                             |
-| `npm run typecheck`       | ambos    | Comprobación de tipos de TypeScript                |
-| `npm run format:check`    | ambos    | Prettier                                           |
-| `npm run verify`          | ambos    | Todo lo anterior más el build                      |
-| `node scripts/verify.mjs` | raíz     | Backend, frontend y validación de Docker Compose   |
+| Comando                   | Dónde    | Qué hace                                                                               |
+| ------------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `npm test`                | backend  | Pruebas unitarias (Vitest)                                                             |
+| `npm run test:e2e`        | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                     |
+| `npm run test:smoke`      | backend  | Arranque compilado con y sin `.env` (tras el build)                                    |
+| `npm test`                | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                             |
+| `npm run test:http`       | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build) |
+| `npm run lint`            | ambos    | ESLint                                                                                 |
+| `npm run typecheck`       | ambos    | Comprobación de tipos de TypeScript                                                    |
+| `npm run format:check`    | ambos    | Prettier                                                                               |
+| `npm run verify`          | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                    |
+| `node scripts/verify.mjs` | raíz     | Backend, frontend y validación de Docker Compose                                       |
 
 ## Compilación
 
 ```bash
-cd backend && npm run build && npm run start:prod   # dist/main.js
-cd frontend && npm run build && npm run serve:ssr   # dist/frontend/server/server.mjs
+# Backend: dist/main.js, con backend/.env (o las variables exportadas)
+cd backend
+npm run build
+npm run start:prod
+
+# Frontend: dist/frontend/{browser,server}, con frontend/.env si existe
+cd frontend
+npm run build
+npm run serve:ssr       # http://127.0.0.1:4000
 ```
+
+Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
+
+| Respuesta                                                                         | Cache-Control                         |
+| --------------------------------------------------------------------------------- | ------------------------------------- |
+| HTML del portal (SSR), del CMS (CSR) y `index.csr.html`                           | `no-store`                            |
+| Bundles con hash de Angular (`main-*.js`, `chunk-*.js`, `styles-*.css`, `media/`) | `public, max-age=31536000, immutable` |
+| Otros archivos de `public/` (por ejemplo, `favicon.ico`)                          | `no-cache` (se revalidan con ETag)    |
 
 ## Convenciones de desarrollo
 
