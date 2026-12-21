@@ -1,0 +1,226 @@
+# Faro de Luz — Plataforma web
+
+Plataforma web de la iglesia Faro de Luz (Circasia, Quindío, Colombia), desarrollada
+por WARCES. Tiene dos partes:
+
+- **Portal público**: inicio, información institucional, noticias, eventos, horarios
+  de cultos, prédicas en YouTube, «Soy nuevo» y contacto.
+- **CMS propio**: panel para que el equipo de la iglesia publique y apruebe contenido
+  sin tocar código ni hacer nuevos despliegues.
+
+> **Estado: Fase 01 — Fundación técnica.** Hay una base ejecutable y verificada,
+> pero todavía no hay funcionalidades de negocio (ver [Pendiente](#pendiente)).
+
+## Arquitectura
+
+Monolito modular con un solo backend y una sola aplicación Angular, servidos bajo
+el mismo origen:
+
+```
+Navegador ──► Angular (SSR para el portal, CSR para /cms)
+                 │  /api/v1  (mismo origen: proxy en desarrollo y en producción)
+                 ▼
+              NestJS + Fastify ──► PostgreSQL 17 (Prisma, desde la Fase 02)
+```
+
+- Backend organizado como `Controller → Servicio de aplicación → Dominio → Persistencia`,
+  con la complejidad ajustada a cada módulo.
+- Seguridad prevista por DOC-15: sesiones opacas en cookie HttpOnly, token CSRF,
+  validación de Origin y Argon2id. Sin JWT ni tokens en `localStorage`.
+- Sin microservicios, colas, Redis ni multitenancy.
+
+## Tecnologías y versiones
+
+Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lockfiles.
+
+| Tecnología                                               | Versión                                             |
+| -------------------------------------------------------- | --------------------------------------------------- |
+| Node.js                                                  | 22.x (probado con 22.23.5; Angular exige ≥ 22.22.3) |
+| npm                                                      | 10.9.x                                              |
+| TypeScript                                               | 6.0.3                                               |
+| NestJS (`common`, `core`, `platform-fastify`, `testing`) | 12.7.3                                              |
+| Fastify                                                  | 5.12.10                                             |
+| @nestjs/throttler                                        | 6.8.0                                               |
+| @fastify/helmet                                          | 13.2.1                                              |
+| zod (validación de configuración)                        | 4.6.7                                               |
+| class-validator / class-transformer                      | 0.15.1 / 0.5.1                                      |
+| Angular (`core`, `router`, `platform-server`…)           | 22.3.4                                              |
+| Angular CLI / build / SSR                                | 22.3.2                                              |
+| Express (servidor SSR)                                   | 5.3.0                                               |
+| Vitest                                                   | 5.1.2                                               |
+| ESLint / typescript-eslint / angular-eslint              | 10.17.0 / 8.76.0 / 22.8.0                           |
+| Prettier                                                 | 3.10.3                                              |
+| PostgreSQL (imagen Docker)                               | 17.12-alpine                                        |
+| Prisma (referencia para la Fase 02)                      | 7.10.1                                              |
+
+## Estructura del repositorio
+
+```
+faro-de-luz/
+├── backend/                 API NestJS + Fastify
+│   ├── src/
+│   │   ├── main.ts          Arranque: valida configuración, crea la app y escucha
+│   │   ├── app.module.ts    Módulo raíz y guards/filtros globales
+│   │   ├── bootstrap/       Creación de la app, prefijo /api/v1, apagado ordenado
+│   │   ├── config/          Esquema de variables de entorno y configuración inyectable
+│   │   ├── common/          errors/ http/ logging/ security/ (transversal)
+│   │   └── modules/health/  GET /api/v1/health
+│   └── test/                Pruebas e2e
+├── frontend/                Angular (portal SSR + CMS CSR)
+│   └── src/app/
+│       ├── core/api/        Cliente HTTP (URL base, servicio de salud)
+│       ├── layouts/         Estructura del portal y del CMS
+│       ├── features/public/ Páginas del portal (SSR)
+│       ├── features/cms/    Páginas del CMS (CSR, carga diferida)
+│       ├── app.routes.ts          Rutas del navegador
+│       └── app.routes.server.ts   Modo de renderizado por ruta (SSR / CSR)
+├── docs/                    Documentación de ingeniería (ver docs/README.md)
+├── scripts/                 check-ports.mjs, verify.mjs
+├── .github/workflows/ci.yml Integración continua
+├── docker-compose.yml       PostgreSQL 17 para desarrollo
+└── .env.example             Variables de Docker Compose
+```
+
+No hay carpeta `infrastructure/` ni `frontend/src/app/shared/` todavía: se crearán
+cuando tengan contenido real (despliegue en Render; primer componente reutilizable).
+
+### Módulos previstos del backend
+
+Siguiendo DOC-15, el backend crecerá por agrupaciones funcionales, no una tabla por
+módulo. Solo `health` existe hoy.
+
+| Módulo                           | Alcance                                                                     | Fase        |
+| -------------------------------- | --------------------------------------------------------------------------- | ----------- |
+| `health`                         | Estado mínimo del servicio                                                  | 01 ✔        |
+| `auth`, `users`, `authorization` | Sesión, colaboradores, roles OWNER/ADMIN/EDITOR y 27 permisos               | 03          |
+| `content`                        | Núcleo editorial `/cms/content`: noticias, eventos, prédicas, páginas, tema | posteriores |
+| `services`                       | Cultos habituales, especiales y excepciones                                 | posteriores |
+| `media`                          | Biblioteca de imágenes y almacenamiento                                     | posteriores |
+| `youtube`                        | Canales oficiales y comprobación oEmbed                                     | posteriores |
+| `audit`                          | Registro de auditoría                                                       | posteriores |
+| `public`                         | Lectura pública para el portal                                              | posteriores |
+
+## Requisitos
+
+- Node.js 22 (≥ 22.22.3) y npm 10.
+- Docker con Docker Compose v2 (solo para PostgreSQL).
+- Git.
+
+## Variables de entorno
+
+Cada parte tiene su `.env.example`. Copia el archivo a `.env` en la misma carpeta y
+cambia los valores. Los `.env` están excluidos de Git.
+
+| Archivo                 | Variables                                                                                                                                                                | Para qué                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| `.env.example` (raíz)   | `POSTGRES_USER`, `POSTGRES_PASSWORD` (obligatoria), `POSTGRES_DB`, `POSTGRES_PORT` (5433)                                                                                | Docker Compose                     |
+| `backend/.env.example`  | `NODE_ENV`, `HOST`, `PORT`, `LOG_LEVEL`, `ALLOWED_ORIGINS` (obligatoria), `TRUST_PROXY`, `BODY_LIMIT_BYTES`, `REQUEST_TIMEOUT_MS`, `RATE_LIMIT_TTL_MS`, `RATE_LIMIT_MAX` | API                                |
+| `frontend/.env.example` | `HOST`, `PORT`, `NG_ALLOWED_HOSTS`, `BACKEND_URL`                                                                                                                        | Servidor SSR y proxy de desarrollo |
+
+El backend valida sus variables al arrancar. Si falta alguna o es incorrecta, se
+detiene con un mensaje que nombra la variable (nunca su valor). En producción solo
+acepta orígenes `https`.
+
+## Puesta en marcha
+
+```bash
+# 0. Comprobar que los puertos 3000, 4200 y 5433 están libres
+node scripts/check-ports.mjs
+
+# 1. PostgreSQL
+cp .env.example .env            # y cambia POSTGRES_PASSWORD
+docker compose up -d --wait     # espera a que el healthcheck esté en "healthy"
+
+# 2. Backend (http://localhost:3000/api/v1/health)
+cd backend
+cp .env.example .env
+npm ci
+npm run start:dev
+
+# 3. Frontend (http://localhost:4200)
+cd frontend
+npm ci
+npm start
+```
+
+En Windows, usa `copy` en lugar de `cp`.
+
+- `http://localhost:4200/` — portal, renderizado en el servidor.
+- `http://localhost:4200/cms` — CMS, renderizado en el navegador; muestra si la API
+  responde a través del proxy `/api`.
+
+La base de datos arranca vacía: la migración institucional y el seed se aplican en
+la Fase 02. Para borrar los datos locales: `docker compose down -v`.
+
+## Pruebas y validación
+
+| Comando                   | Dónde    | Qué hace                                           |
+| ------------------------- | -------- | -------------------------------------------------- |
+| `npm test`                | backend  | Pruebas unitarias (Vitest)                         |
+| `npm run test:e2e`        | backend  | Pruebas e2e sobre la app real con Fastify `inject` |
+| `npm test`                | frontend | Pruebas unitarias (Vitest vía Angular CLI)         |
+| `npm run lint`            | ambos    | ESLint                                             |
+| `npm run typecheck`       | ambos    | Comprobación de tipos de TypeScript                |
+| `npm run format:check`    | ambos    | Prettier                                           |
+| `npm run verify`          | ambos    | Todo lo anterior más el build                      |
+| `node scripts/verify.mjs` | raíz     | Backend, frontend y validación de Docker Compose   |
+
+## Compilación
+
+```bash
+cd backend && npm run build && npm run start:prod   # dist/main.js
+cd frontend && npm run build && npm run serve:ssr   # dist/frontend/server/server.mjs
+```
+
+## Convenciones de desarrollo
+
+- **Ramas**: `main` (estable), `develop` (integración), `feature/<descripción>`.
+  Se integra en `develop` mediante pull request con la CI en verde.
+- **Commits**: [Conventional Commits](https://www.conventionalcommits.org/es/) en
+  español (`feat:`, `fix:`, `chore:`, `docs:`, `test:`).
+- **Código**: TypeScript estricto, sin `any`, ESLint y Prettier sin errores.
+  EditorConfig define codificación UTF-8, LF y sangría de 2 espacios.
+- **API**: el contrato OpenAPI de `docs/api/` es la fuente de verdad. Errores con
+  el formato `{status, code, message, requestId, fieldErrors?}` y códigos del
+  catálogo de DOC-15 §7.
+- **Diseño**: aplicar SOLID y patrones solo cuando resuelven un problema real; no
+  crear módulos, interfaces ni endpoints vacíos por adelantado.
+- **Secretos**: nunca en el repositorio; la CI ejecuta gitleaks.
+
+## Qué hay implementado (Fase 01)
+
+**Backend**
+
+- NestJS 12 sobre Fastify 5 con prefijo `/api/v1`.
+- `GET /api/v1/health` → `{"status":"ok"}` con `Cache-Control: no-store`, sin
+  datos de base de datos ni de infraestructura (como pide el contrato). Durante el
+  apagado responde 503.
+- Configuración validada al arrancar (zod) e inyectable.
+- Errores centralizados con el formato del contrato; nunca expone trazas.
+- `ValidationPipe` global: lista blanca y rechazo de propiedades desconocidas.
+- Registro JSON estructurado (pino) con `requestId` en cada línea, propagado en la
+  cabecera `X-Request-Id`; cookies y cabeceras sensibles ocultas.
+- Política HTTP inicial: Helmet, sin CORS, Origin exacto obligatorio en mutaciones
+  (`403 CSRF_INVALID`), solo JSON (`415` para otros tipos), límite de cuerpo
+  (`413`), tiempo máximo de solicitud y límite de solicitudes por IP (`429` con
+  `Retry-After`).
+- Apagado ordenado con SIGTERM y SIGINT.
+
+**Frontend**
+
+- Angular 22 con componentes standalone, TypeScript estricto y plantillas estrictas.
+- Portal con SSR por solicitud (sin prerender ni caché del HTML).
+- CMS con CSR y carga diferida.
+- Cliente HTTP que consulta `/api/v1/health`.
+
+## Pendiente
+
+- **Documentación**: incorporar las versiones vigentes (adenda de coherencia v0.3,
+  DOC-15/OpenAPI v0.3, MER físico v0.3, entre otras) y revisar las diferencias
+  señaladas en `docs/README.md`.
+- **Fase 02**: Prisma 7.10.1, migración institucional, seed de permisos y
+  `DATABASE_URL`.
+- **Fase 03**: autenticación (sesión opaca, CSRF, Argon2id), usuarios, roles y permisos.
+- **Fases posteriores**: contenido editorial, cultos, multimedia, YouTube, Resend,
+  auditoría, portal real, diseño visual, Swagger generado desde NestJS y
+  comparación con el contrato, despliegue en Render.
