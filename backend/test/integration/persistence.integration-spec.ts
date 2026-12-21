@@ -13,9 +13,10 @@ import {
   createPrismaClient,
   DATABASE_APPLICATION_NAME,
 } from '../../src/infrastructure/persistence/prisma-client.factory.js';
-import { runNpm, testDatabaseUrl, withPg } from './test-database.js';
+import { runNpm, testTarget, withPg } from './test-database.js';
 
-const url = testDatabaseUrl();
+const target = testTarget();
+const url = target.url;
 const config = loadConfig({
   NODE_ENV: 'test',
   LOG_LEVEL: 'silent',
@@ -26,7 +27,7 @@ const config = loadConfig({
 
 /** Conexiones abiertas por el backend en la base de pruebas. */
 function backendConnections(): Promise<number> {
-  return withPg(url, async (c) => {
+  return withPg(target, async (c) => {
     const result = await c.query(
       `SELECT count(*)::int AS n FROM pg_stat_activity
        WHERE application_name = $1 AND datname = current_database()`,

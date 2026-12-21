@@ -57,15 +57,16 @@ backend/
 
 ## Comandos (desde `backend/`)
 
-| Comando                    | Qué hace                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `npm run db:generate`      | Genera el cliente en `generated/prisma` (también en `npm ci`, `postinstall`)  |
-| `npm run db:validate`      | Valida `schema.prisma`                                                        |
-| `npm run db:migrate`       | `prisma migrate deploy`: aplica las migraciones pendientes                    |
-| `npm run db:status`        | `prisma migrate status`                                                       |
-| `npm run db:drift`         | `prisma migrate diff` entre la base y `schema.prisma`; sale con 2 si difieren |
-| `npm run db:seed`          | Seed v0.4 (3 roles, 27 permisos, 45 asignaciones); idempotente                |
-| `npm run test:integration` | Pruebas sobre PostgreSQL real en `TEST_DATABASE_URL`                          |
+| Comando                     | Qué hace                                                                      |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `npm run db:generate`       | Genera el cliente en `generated/prisma` (también en `npm ci`, `postinstall`)  |
+| `npm run db:validate`       | Valida `schema.prisma`                                                        |
+| `npm run db:migrate`        | `prisma migrate deploy`: aplica las migraciones pendientes                    |
+| `npm run db:status`         | `prisma migrate status`                                                       |
+| `npm run db:drift`          | `prisma migrate diff` entre la base y `schema.prisma`; sale con 2 si difieren |
+| `npm run db:seed`           | Seed v0.4 (3 roles, 27 permisos, 45 asignaciones); idempotente                |
+| `npm run db:test:provision` | Crea (una vez) el rol y la base desechables de `TEST_DATABASE_URL`            |
+| `npm run test:integration`  | Pruebas sobre PostgreSQL real en `TEST_DATABASE_URL`                          |
 
 No se usa `prisma db push` ni `prisma migrate dev` para la migración inicial: omitirían
 o regenerarían el SQL y se perderían las 42 restricciones CHECK. No ejecutar
@@ -101,15 +102,35 @@ Las pruebas de integración marcan explícitamente como **pendiente** el caso de
 
 ## Bases de desarrollo y de pruebas
 
-| Variable            | Base (Docker Compose) | Uso                                                      |
-| ------------------- | --------------------- | -------------------------------------------------------- |
-| `DATABASE_URL`      | `faro_dev`            | Aplicación, `db:migrate`, `db:seed`                      |
-| `TEST_DATABASE_URL` | `faro_test`           | Solo `test:integration`; se crea si falta y **se vacía** |
+| Variable            | Base (Docker Compose) | Rol           | Uso                                                       |
+| ------------------- | --------------------- | ------------- | --------------------------------------------------------- |
+| `DATABASE_URL`      | `faro_dev`            | `faro`        | Aplicación, `db:migrate`, `db:seed`, `db:test:provision`  |
+| `TEST_DATABASE_URL` | `faro_test`           | `faro_tester` | Solo `test:integration`; las pruebas **vacían** esta base |
 
-Antes de tocar nada, las pruebas comprueban que `TEST_DATABASE_URL` apunta a un
-servidor local, a una base cuyo nombre termina en `_test` y distinta de
-`DATABASE_URL`, y que `NODE_ENV` no es `production`. Si algo falla, abortan sin
-mostrar la URL.
+Las pruebas de integración ejecutan `DROP SCHEMA public CASCADE`. Protección por capas (F02-H01):
+
+1. **Formato estricto** (`backend/scripts/test-database-target.mjs`):
+   `postgresql://usuario:clave@localhost|127.0.0.1|[::1]:PUERTO/base_test`, con puerto
+   explícito y sin parámetros (`?host=`, `?port=`, `?options=`…), fragmentos, sockets ni
+   rutas. `pg-connection-string` debe interpretar exactamente lo mismo.
+2. **Distinta de desarrollo**: nombre de base distinto del efectivo de `DATABASE_URL`
+   (interpretada como lo haría node-postgres, sin fiarse de `localhost` frente a
+   `127.0.0.1`) y usuario distinto. `NODE_ENV=production` se rechaza.
+3. **Credenciales exclusivas**: `npm run db:test:provision` crea `faro_tester` sin
+   superusuario, CREATEDB ni CREATEROLE, como propietario de `faro_test`, marca la base
+   como desechable con un comentario y quita `CONNECT` a `PUBLIC` sobre `faro_dev` (su
+   propio usuario lo conserva). El rol de pruebas no puede conectarse a la base de
+   desarrollo (probado). Nunca toma una base existente sin la marca.
+4. **Destino efectivo antes de borrar**: ya conectado, se comprueba que
+   `current_database()` y `current_user` son los validados, que la base tiene la marca y
+   que el rol no es superusuario. Si algo no coincide, no se modifica nada.
+5. **Mismo destino para todos**: node-postgres recibe los campos sueltos validados (no
+   una cadena) y Prisma CLI la url canónica reconstruida, sin variables `PG*`.
+
+Una prueba crea una base desechable `faro_centinela_test` con una tabla centinela, lanza
+contra ella los escenarios rechazados (alias, `?host=`, `?port=`, puerto omitido, URL mal
+formada, producción y una URL correcta hacia una base no aprovisionada) y comprueba que
+la tabla sigue intacta y que no se ejecutó ninguna migración.
 
 ## Seguridad
 

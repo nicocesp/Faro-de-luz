@@ -1,7 +1,8 @@
 import { parse } from 'yaml';
-import { readVigente, runNpm, testDatabaseUrl, withPg } from './test-database.js';
+import { readVigente, runNpm, testTarget, withPg } from './test-database.js';
 
-const url = testDatabaseUrl();
+const target = testTarget();
+const url = target.url;
 
 const ADMIN = [
   'events.approve',
@@ -34,7 +35,7 @@ interface Snapshot {
 }
 
 function snapshot(): Promise<Snapshot> {
-  return withPg(url, async (c) => {
+  return withPg(target, async (c) => {
     const roles = (await c.query('SELECT code::text, name FROM roles ORDER BY code'))
       .rows as Snapshot['roles'];
     const permissions = (await c.query('SELECT code, delegable FROM permissions ORDER BY code'))
@@ -90,7 +91,7 @@ describe('Seed institucional v0.4 sobre PostgreSQL real', () => {
 
   beforeAll(async () => {
     // Catálogo vacío, como tras la migración inicial (solo en la base *_test).
-    await withPg(url, (c) => c.query('TRUNCATE roles, permissions, users CASCADE'));
+    await withPg(target, (c) => c.query('TRUNCATE roles, permissions, users CASCADE'));
     const before = await snapshot();
     expect(before.permissions).toHaveLength(0);
     const run1 = runNpm('db:seed', url);
@@ -190,7 +191,7 @@ describe('Pruebas de integridad originales (tests/integrity.sql) sobre PostgreSQ
     const rejections = sql.match(/pg_temp\.expect_error\(/g)?.length ?? 0;
     // Una aparición es la definición de la función auxiliar.
     expect(rejections - 1).toBe(24);
-    await withPg(url, async (c) => {
+    await withPg(target, async (c) => {
       await c.query(sql);
       const users = (await c.query('SELECT count(*)::int AS n FROM users')).rows[0] as {
         n: number;

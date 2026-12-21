@@ -6,9 +6,10 @@ import {
   parseMigrationForeignKeys,
   parseMigrationIndexNames,
 } from './physical-catalog.js';
-import { readPaqueteBd, runNpm, testDatabaseUrl, withPg } from './test-database.js';
+import { readPaqueteBd, runNpm, testTarget, withPg } from './test-database.js';
 
-const url = testDatabaseUrl();
+const target = testTarget();
+const url = target.url;
 const catalog = parseCatalog(readPaqueteBd('MER_fisico_catalogo.md'));
 const migrationSql = readPaqueteBd('prisma', 'migrations', '20261217000100_init', 'migration.sql');
 const stats = JSON.parse(readPaqueteBd('stats.json')) as Record<string, number>;
@@ -27,7 +28,7 @@ const count = (client: pg.Client, sql: string) =>
 
 describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', () => {
   it('se aplicó una sola vez, completa y sin reversión', async () => {
-    const history = await withPg(url, (c) =>
+    const history = await withPg(target, (c) =>
       rows<{ migration_name: string; finished: boolean; rolled_back: boolean; steps: number }>(
         c,
         `SELECT migration_name, finished_at IS NOT NULL AS finished,
@@ -59,7 +60,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
   });
 
   it('cifras institucionales: 25 tablas, 148 columnas, 32 FK, 11 ENUM, 42 CHECK, 13 UQ, 25 IX', async () => {
-    const actual = await withPg(url, async (c) => ({
+    const actual = await withPg(target, async (c) => ({
       tables: await count(c, MODEL_TABLES),
       columns: await count(
         c,
@@ -107,7 +108,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
   });
 
   it('tablas y columnas coinciden con el catálogo físico (tipo, nulabilidad, default, PK, FK)', async () => {
-    const actual = await withPg(url, (c) =>
+    const actual = await withPg(target, (c) =>
       rows<{
         table: string;
         column: string;
@@ -151,7 +152,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
   });
 
   it('índices únicos, parciales y adicionales coinciden con el catálogo y la migración', async () => {
-    const actual = await withPg(url, (c) =>
+    const actual = await withPg(target, (c) =>
       rows<{ name: string; descriptor: string }>(
         c,
         `SELECT ic.relname AS name,
@@ -166,7 +167,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
     );
     expect(actual.map((r) => r.descriptor).sort()).toEqual([...catalog.indexes].sort());
     expect(actual.map((r) => r.name).sort()).toEqual(parseMigrationIndexNames(migrationSql).sort());
-    const partial = await withPg(url, (c) =>
+    const partial = await withPg(target, (c) =>
       rows<{ def: string }>(
         c,
         `SELECT pg_get_indexdef(i.indexrelid) AS def FROM pg_index i WHERE i.indpred IS NOT NULL
@@ -178,7 +179,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
   });
 
   it('las 42 restricciones CHECK de la migración existen en su tabla', async () => {
-    const actual = await withPg(url, (c) =>
+    const actual = await withPg(target, (c) =>
       rows<{ entry: string }>(
         c,
         `SELECT t.relname || '|' || k.conname AS entry FROM pg_constraint k
@@ -194,7 +195,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
   });
 
   it('las 32 claves foráneas conservan columnas y acciones referenciales (12 CASCADE, 20 RESTRICT)', async () => {
-    const actual = await withPg(url, (c) =>
+    const actual = await withPg(target, (c) =>
       rows<{
         name: string;
         table: string;
@@ -236,7 +237,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
   });
 
   it('los 11 ENUM tienen los valores y el orden de la migración', async () => {
-    const actual = await withPg(url, (c) =>
+    const actual = await withPg(target, (c) =>
       rows<{ name: string; labels: string[] }>(
         c,
         `SELECT t.typname::text AS name, array_agg(e.enumlabel::text ORDER BY e.enumsortorder) AS labels
@@ -250,7 +251,7 @@ describe('Migración inicial sobre PostgreSQL real (base de pruebas vacía)', ()
   });
 
   it('no hay triggers, funciones, vistas ni tablas fuera del modelo', async () => {
-    const extra = await withPg(url, async (c) => ({
+    const extra = await withPg(target, async (c) => ({
       triggers: await count(
         c,
         `SELECT 1 FROM pg_trigger tg JOIN (${MODEL_TABLES}) t ON t.oid = tg.tgrelid WHERE NOT tg.tgisinternal`,

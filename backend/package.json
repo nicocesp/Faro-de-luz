@@ -30,7 +30,8 @@
     "db:status": "prisma migrate status",
     "db:drift": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
     "db:seed": "prisma db seed",
-    "test:integration": "vitest run --config vitest.config.integration.ts"
+    "test:integration": "vitest run --config vitest.config.integration.ts",
+    "db:test:provision": "node scripts/db-test-provision.mjs"
   },
   "dependencies": {
     "@fastify/helmet": "13.2.1",
@@ -58,6 +59,7 @@
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "globals": "17.15.0",
+    "pg-connection-string": "2.14.1",
     "prettier": "3.10.3",
     "prisma": "7.10.1",
     "typescript": "6.0.3",

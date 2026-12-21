@@ -3,70 +3,31 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+import {
+  pgClientConfig,
+  resolveTestDatabaseTarget,
+  TEST_DATABASE_MARKER,
+  UnsafeTestDatabaseError,
+  type TestDatabaseTarget,
+} from '../../scripts/test-database-target.mjs';
+
+export { resolveTestDatabaseTarget, UnsafeTestDatabaseError, type TestDatabaseTarget };
 
 export const BACKEND_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const VIGENTE_DIR = join(BACKEND_DIR, '..', 'docs', 'vigente');
 export const PAQUETE_BD_DIR = join(VIGENTE_DIR, '03_datos', 'paquete-bd-v0.3');
 
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-
-export class UnsafeTestDatabaseError extends Error {
-  override name = 'UnsafeTestDatabaseError';
+/** Destino validado de las pruebas (campos sueltos y url canónica para Prisma CLI). */
+export function testTarget(): TestDatabaseTarget {
+  return resolveTestDatabaseTarget(process.env);
 }
 
-function databaseName(url: URL): string {
-  return decodeURIComponent(url.pathname.slice(1));
-}
-
-/**
- * Garantiza que las pruebas destructivas solo toquen una base desechable:
- * servidor local, nombre terminado en _test y distinta de DATABASE_URL.
- * Los mensajes nunca incluyen la URL (contiene la contraseña).
- */
-export function assertSafeTestDatabase(env: Readonly<Record<string, string | undefined>>): string {
-  const raw = env['TEST_DATABASE_URL'];
-  if (!raw) throw new UnsafeTestDatabaseError('Falta TEST_DATABASE_URL (ver backend/.env.example)');
-  if (env['NODE_ENV'] === 'production') {
-    throw new UnsafeTestDatabaseError(
-      'No se ejecutan pruebas de integración con NODE_ENV=production',
-    );
-  }
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw new UnsafeTestDatabaseError('TEST_DATABASE_URL no es una URL válida');
-  }
-  if (url.protocol !== 'postgresql:' && url.protocol !== 'postgres:') {
-    throw new UnsafeTestDatabaseError('TEST_DATABASE_URL debe usar postgresql://');
-  }
-  if (!LOCAL_HOSTS.has(url.hostname)) {
-    throw new UnsafeTestDatabaseError('TEST_DATABASE_URL debe apuntar a un servidor local');
-  }
-  const name = databaseName(url);
-  if (!/^[a-z0-9_]+_test$/.test(name)) {
-    throw new UnsafeTestDatabaseError('El nombre de la base de pruebas debe terminar en _test');
-  }
-  const devRaw = env['DATABASE_URL'];
-  if (devRaw) {
-    try {
-      const dev = new URL(devRaw);
-      if (dev.hostname === url.hostname && dev.port === url.port && databaseName(dev) === name) {
-        throw new UnsafeTestDatabaseError('TEST_DATABASE_URL no puede ser la base de DATABASE_URL');
-      }
-    } catch (error) {
-      if (error instanceof UnsafeTestDatabaseError) throw error;
-    }
-  }
-  return raw;
-}
-
-export function testDatabaseUrl(): string {
-  return assertSafeTestDatabase(process.env);
-}
-
-export async function withPg<T>(url: string, run: (client: pg.Client) => Promise<T>): Promise<T> {
-  const client = new pg.Client({ connectionString: url, application_name: 'faro-de-luz-tests' });
+/** Conexión con campos explícitos: ninguna cadena que node-postgres pueda reinterpretar. */
+export async function withPg<T>(
+  target: TestDatabaseTarget,
+  run: (client: pg.Client) => Promise<T>,
+): Promise<T> {
+  const client = new pg.Client(pgClientConfig(target, 'faro-de-luz-tests'));
   await client.connect();
   try {
     return await run(client);
@@ -80,15 +41,79 @@ export interface CommandResult {
   readonly output: string;
 }
 
-/** Ejecuta un script npm del backend contra la base de pruebas. */
+/**
+ * Ejecuta un script npm del backend contra la url canónica validada. Quita las
+ * variables PG* para que ni node-postgres ni Prisma elijan otro destino.
+ */
 export function runNpm(script: string, url: string): CommandResult {
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith('PG')),
+  );
   const result = spawnSync(`npm run --silent ${script}`, {
     cwd: BACKEND_DIR,
-    env: { ...process.env, DATABASE_URL: url, NO_COLOR: '1' },
+    env: { ...env, DATABASE_URL: url, NO_COLOR: '1' },
     encoding: 'utf8',
     shell: true,
   });
   return { status: result.status, output: `${result.stdout}${result.stderr}` };
+}
+
+interface Identity {
+  database: string;
+  usr: string;
+  marker: string | null;
+  superuser: boolean;
+}
+
+/**
+ * Prepara la base de pruebas (F02-H01). Antes de cualquier operación
+ * destructiva comprueba, ya conectado, que el destino efectivo es la base
+ * aprovisionada: mismo nombre y rol que la URL validada, marca de base
+ * desechable y rol sin superusuario. Solo entonces vacía el esquema public y
+ * aplica la migración con la misma url canónica.
+ */
+export async function prepareTestDatabase(
+  env: Readonly<Record<string, string | undefined>>,
+  migrate: (url: string) => CommandResult = (url) => runNpm('db:migrate', url),
+): Promise<void> {
+  const target = resolveTestDatabaseTarget(env);
+  const client = new pg.Client(pgClientConfig(target, 'faro-de-luz-tests'));
+  try {
+    await client.connect();
+  } catch {
+    throw new UnsafeTestDatabaseError(
+      `No se pudo conectar a la base de pruebas ${target.database} con el rol ${target.user}. ` +
+        'Ejecuta npm run db:test:provision.',
+    );
+  }
+  try {
+    const result = await client.query(
+      `SELECT current_database() AS database, current_user AS usr,
+              shobj_description(d.oid, 'pg_database') AS marker, r.rolsuper AS superuser
+       FROM pg_database d JOIN pg_roles r ON r.rolname = current_user
+       WHERE d.datname = current_database()`,
+    );
+    const identity = result.rows[0] as Identity | undefined;
+    if (
+      identity?.database !== target.database ||
+      identity.usr !== target.user ||
+      identity.marker !== TEST_DATABASE_MARKER ||
+      identity.superuser
+    ) {
+      throw new UnsafeTestDatabaseError(
+        'El destino efectivo no es una base de pruebas aprovisionada (nombre, rol o marca ' +
+          'distintos, o rol superusuario). No se modifica nada.',
+      );
+    }
+    await client.query('DROP SCHEMA IF EXISTS public CASCADE');
+    await client.query('CREATE SCHEMA public');
+  } finally {
+    await client.end();
+  }
+  const result = migrate(target.url);
+  if (result.status !== 0 || !result.output.includes('20261217000100_init')) {
+    throw new Error(`prisma migrate deploy falló en la base de pruebas:\n${result.output}`);
+  }
 }
 
 export function readVigente(...segments: string[]): string {

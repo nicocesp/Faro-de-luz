@@ -2,7 +2,7 @@
 // Validación completa local, equivalente a la CI: backend, integración con PostgreSQL,
 // frontend y Docker Compose.
 // Uso: node scripts/verify.mjs   (requiere npm ci en backend y frontend, backend/.env
-// con TEST_DATABASE_URL y `docker compose up -d --wait`)
+// con TEST_DATABASE_URL, `docker compose up -d --wait` y `npm run db:test:provision`)
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';

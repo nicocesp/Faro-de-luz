@@ -163,6 +163,7 @@ cp .env.example .env            # misma contraseña que POSTGRES_PASSWORD
 npm ci                          # también genera el cliente Prisma
 npm run db:migrate              # migración inicial (solo la primera vez)
 npm run db:seed                 # roles y permisos; se puede repetir
+npm run db:test:provision       # rol y base desechables de pruebas (para test:integration)
 npm run start:dev
 
 # Terminal 3 — frontend en http://localhost:4200
@@ -182,20 +183,20 @@ locales: `docker compose down -v` (después repite `db:migrate` y `db:seed`).
 
 ## Pruebas y validación
 
-| Comando                    | Dónde    | Qué hace                                                                                                                                                |
-| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`                 | backend  | Pruebas unitarias (Vitest)                                                                                                                              |
-| `npm run test:e2e`         | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                                                                                      |
-| `npm run test:contract`    | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01                                                           |
-| `npm run test:smoke`       | backend  | Arranque compilado con y sin `.env` (tras el build)                                                                                                     |
-| `npm run test:integration` | backend  | PostgreSQL real (`TEST_DATABASE_URL`): migración, catálogo físico, seed, integridad, transacciones, ciclo de vida, fechas. Requiere `docker compose up` |
-| `npm test`                 | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                                                                              |
-| `npm run test:http`        | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build)                                                                  |
-| `npm run lint`             | ambos    | ESLint                                                                                                                                                  |
-| `npm run typecheck`        | ambos    | Comprobación de tipos de TypeScript                                                                                                                     |
-| `npm run format:check`     | ambos    | Prettier                                                                                                                                                |
-| `npm run verify`           | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                                                                                     |
-| `node scripts/verify.mjs`  | raíz     | Backend, integración con PostgreSQL, frontend y validación de Docker Compose                                                                            |
+| Comando                    | Dónde    | Qué hace                                                                                                                                                                                            |
+| -------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                 | backend  | Pruebas unitarias (Vitest)                                                                                                                                                                          |
+| `npm run test:e2e`         | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                                                                                                                                  |
+| `npm run test:contract`    | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01                                                                                                       |
+| `npm run test:smoke`       | backend  | Arranque compilado con y sin `.env` (tras el build)                                                                                                                                                 |
+| `npm run test:integration` | backend  | PostgreSQL real (`TEST_DATABASE_URL`): migración, catálogo físico, seed, integridad, transacciones, ciclo de vida, fechas y aislamiento. Requiere `docker compose up` y `npm run db:test:provision` |
+| `npm test`                 | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                                                                                                                          |
+| `npm run test:http`        | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build)                                                                                                              |
+| `npm run lint`             | ambos    | ESLint                                                                                                                                                                                              |
+| `npm run typecheck`        | ambos    | Comprobación de tipos de TypeScript                                                                                                                                                                 |
+| `npm run format:check`     | ambos    | Prettier                                                                                                                                                                                            |
+| `npm run verify`           | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                                                                                                                                 |
+| `node scripts/verify.mjs`  | raíz     | Backend, integración con PostgreSQL, frontend y validación de Docker Compose                                                                                                                        |
 
 ## Compilación
 
