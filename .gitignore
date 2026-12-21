@@ -1,0 +1,19 @@
+# Dependencias y compilados
+node_modules/
+dist/
+coverage/
+.angular/
+*.tsbuildinfo
+
+# Variables de entorno con valores reales
+.env
+.env.*
+!.env.example
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
