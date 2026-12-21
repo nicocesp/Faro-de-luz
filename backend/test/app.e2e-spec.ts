@@ -13,6 +13,9 @@ const config = loadConfig({
   ALLOWED_ORIGINS: ORIGIN,
   BODY_LIMIT_BYTES: '2048',
   RATE_LIMIT_MAX: '5',
+  // Estas pruebas no usan la base de datos. Prisma conecta de forma diferida:
+  // con un puerto cerrado se comprueba que el arranque y /health no la tocan.
+  DATABASE_URL: 'postgresql://faro:x@127.0.0.1:1/faro_e2e_sin_conexion',
 });
 
 class ProbeDto {

@@ -16,6 +16,13 @@ export interface AppConfig {
     readonly ttlMs: number;
     readonly max: number;
   };
+  readonly database: DatabaseConfig;
+}
+
+/** Conexión a PostgreSQL. `url` contiene la contraseña: nunca registrarla. */
+export interface DatabaseConfig {
+  readonly url: string;
+  readonly poolMax: number;
 }
 
 /** Token de inyección de la configuración (no hay clase concreta que inyectar). */
@@ -53,5 +60,6 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       requestTimeoutMs: e.REQUEST_TIMEOUT_MS,
     }),
     rateLimit: Object.freeze({ ttlMs: e.RATE_LIMIT_TTL_MS, max: e.RATE_LIMIT_MAX }),
+    database: Object.freeze({ url: e.DATABASE_URL, poolMax: e.DATABASE_POOL_MAX }),
   });
 }

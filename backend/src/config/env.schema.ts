@@ -20,8 +20,28 @@ const exactOrigin = z.string().refine(
 );
 
 /**
+ * URL de conexión a PostgreSQL (postgresql://usuario:clave@host:puerto/base).
+ * El mensaje de error nunca incluye el valor, porque contiene la contraseña.
+ */
+const postgresUrl = z.string().refine(
+  (value) => {
+    try {
+      const url = new URL(value);
+      return (
+        (url.protocol === 'postgresql:' || url.protocol === 'postgres:') &&
+        url.hostname !== '' &&
+        url.pathname.length > 1
+      );
+    } catch {
+      return false;
+    }
+  },
+  { error: 'debe ser una URL postgresql://usuario:clave@host:puerto/base' },
+);
+
+/**
  * Esquema de las variables de entorno del backend. Solo contiene variables que
- * la Fase 01 usa realmente; cada fase añade las suyas (DATABASE_URL en la Fase 02).
+ * se usan realmente; cada fase añade las suyas.
  */
 export const envSchema = z
   .object({
@@ -44,6 +64,8 @@ export const envSchema = z
     REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
     RATE_LIMIT_TTL_MS: z.coerce.number().int().min(1000).default(60_000),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(300),
+    DATABASE_URL: postgresUrl,
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(20).default(5),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production') {

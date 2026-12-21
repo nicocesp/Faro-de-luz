@@ -1,6 +1,7 @@
 import { ConfigValidationError, loadConfig } from './app-config.js';
 
-const base = { ALLOWED_ORIGINS: 'http://localhost:4200' };
+const DATABASE_URL = 'postgresql://faro:clave-secreta-123@localhost:5433/faro_dev';
+const base = { ALLOWED_ORIGINS: 'http://localhost:4200', DATABASE_URL };
 
 function issuesOf(env: NodeJS.ProcessEnv): readonly string[] {
   try {
@@ -24,12 +25,14 @@ describe('loadConfig', () => {
       trustProxy: false,
       http: { bodyLimitBytes: 1_048_576, requestTimeoutMs: 30_000 },
       rateLimit: { ttlMs: 60_000, max: 300 },
+      database: { url: DATABASE_URL, poolMax: 5 },
     });
     expect(Object.isFrozen(config)).toBe(true);
   });
 
   it('convierte tipos y separa la lista de orígenes', () => {
     const config = loadConfig({
+      ...base,
       ALLOWED_ORIGINS: 'http://localhost:4200, http://127.0.0.1:4200',
       PORT: '8080',
       TRUST_PROXY: 'true',
@@ -42,7 +45,21 @@ describe('loadConfig', () => {
   });
 
   it('exige ALLOWED_ORIGINS', () => {
-    expect(issuesOf({})).toEqual([expect.stringContaining('ALLOWED_ORIGINS')]);
+    expect(issuesOf({ DATABASE_URL })).toEqual([expect.stringContaining('ALLOWED_ORIGINS')]);
+  });
+
+  it('exige DATABASE_URL', () => {
+    expect(issuesOf({ ALLOWED_ORIGINS: 'http://localhost:4200' })).toEqual([
+      expect.stringContaining('DATABASE_URL'),
+    ]);
+  });
+
+  it('acepta postgres:// y postgresql:// y limita el tamaño del pool', () => {
+    const url = 'postgres://faro:x@db.internal:5432/faro';
+    expect(loadConfig({ ...base, DATABASE_URL: url, DATABASE_POOL_MAX: '3' }).database).toEqual({
+      url,
+      poolMax: 3,
+    });
   });
 
   it.each([
@@ -52,23 +69,34 @@ describe('loadConfig', () => {
     ['entorno desconocido', { NODE_ENV: 'staging' }, 'NODE_ENV'],
     ['origen con ruta', { ALLOWED_ORIGINS: 'http://localhost:4200/cms' }, 'ALLOWED_ORIGINS'],
     ['origen con barra final', { ALLOWED_ORIGINS: 'http://localhost:4200/' }, 'ALLOWED_ORIGINS'],
+    ['URL de base de datos no PostgreSQL', { DATABASE_URL: 'mysql://u:p@h/db' }, 'DATABASE_URL'],
+    ['URL de base de datos sin base', { DATABASE_URL: 'postgresql://u:p@h:5432' }, 'DATABASE_URL'],
+    ['URL de base de datos mal formada', { DATABASE_URL: 'faro_dev' }, 'DATABASE_URL'],
+    ['pool de conexiones excesivo', { DATABASE_POOL_MAX: '50' }, 'DATABASE_POOL_MAX'],
+    ['pool de conexiones vacío', { DATABASE_POOL_MAX: '0' }, 'DATABASE_POOL_MAX'],
   ])('rechaza %s', (_case, override, variable) => {
     const issues = issuesOf({ ...base, ...override });
     expect(issues.some((issue) => issue.startsWith(variable))).toBe(true);
   });
 
   it('en producción solo admite orígenes https', () => {
-    expect(issuesOf({ NODE_ENV: 'production', ...base })).toEqual([
+    expect(issuesOf({ ...base, NODE_ENV: 'production' })).toEqual([
       expect.stringContaining('https'),
     ]);
     expect(
-      loadConfig({ NODE_ENV: 'production', ALLOWED_ORIGINS: 'https://farodeluz.example' })
+      loadConfig({ ...base, NODE_ENV: 'production', ALLOWED_ORIGINS: 'https://farodeluz.example' })
         .allowedOrigins,
     ).toEqual(['https://farodeluz.example']);
   });
 
   it('no incluye los valores recibidos en los mensajes de error', () => {
-    const issues = issuesOf({ ALLOWED_ORIGINS: 'valor-secreto-123' });
+    const issues = issuesOf({ ALLOWED_ORIGINS: 'valor-secreto-123', DATABASE_URL });
     expect(issues.join(' ')).not.toContain('valor-secreto-123');
+  });
+
+  it('no revela la contraseña de una DATABASE_URL inválida', () => {
+    const issues = issuesOf({ ...base, DATABASE_URL: 'mysql://faro:clave-secreta-123@h/db' });
+    expect(issues).toEqual([expect.stringContaining('DATABASE_URL')]);
+    expect(issues.join(' ')).not.toContain('clave-secreta-123');
   });
 });

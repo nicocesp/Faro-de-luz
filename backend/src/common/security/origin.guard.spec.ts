@@ -3,7 +3,12 @@ import { loadConfig } from '../../config/app-config.js';
 import { ApiException } from '../errors/api-error.js';
 import { OriginGuard } from './origin.guard.js';
 
-const guard = new OriginGuard(loadConfig({ ALLOWED_ORIGINS: 'http://localhost:4200' }));
+const guard = new OriginGuard(
+  loadConfig({
+    ALLOWED_ORIGINS: 'http://localhost:4200',
+    DATABASE_URL: 'postgresql://faro:x@localhost:5433/faro_test',
+  }),
+);
 
 function contextFor(method: string, origin?: string): ExecutionContext {
   const request = { method, headers: origin === undefined ? {} : { origin } };

@@ -17,6 +17,9 @@ const script = JSON.parse(readFileSync(join(backendDir, 'package.json'), 'utf8')
 ];
 const [binary, ...args] = script.split(' ');
 
+// La prueba no usa la base: Prisma conecta de forma diferida (puerto cerrado).
+const DATABASE_URL = 'postgresql://faro:x@127.0.0.1:1/faro_smoke_sin_conexion';
+
 const tempDirs = [];
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
@@ -72,7 +75,9 @@ async function waitForHealth(port, exited) {
 describe(`npm run start:prod ("${script}")`, () => {
   it('carga backend/.env, responde en /health y se apaga con código 0', async () => {
     const port = await freePort();
-    const cwd = workDir(`ALLOWED_ORIGINS=http://localhost:4200\nPORT=${port}\nLOG_LEVEL=warn\n`);
+    const cwd = workDir(
+      `ALLOWED_ORIGINS=http://localhost:4200\nDATABASE_URL=${DATABASE_URL}\nPORT=${port}\nLOG_LEVEL=warn\n`,
+    );
     const app = start(cwd, cleanEnv());
     const health = await waitForHealth(port, app.exited);
     assert.equal(health.status, 200);
@@ -85,10 +90,14 @@ describe(`npm run start:prod ("${script}")`, () => {
     const app = start(workDir(undefined), cleanEnv());
     assert.equal(await app.exited, 1);
     assert.match(app.output(), /ALLOWED_ORIGINS/);
+    assert.match(app.output(), /DATABASE_URL/);
   });
 
   it('con .env inválido mantiene la validación obligatoria', async () => {
-    const app = start(workDir('ALLOWED_ORIGINS=http://localhost:4200/ruta\n'), cleanEnv());
+    const app = start(
+      workDir(`ALLOWED_ORIGINS=http://localhost:4200/ruta\nDATABASE_URL=${DATABASE_URL}\n`),
+      cleanEnv(),
+    );
     assert.equal(await app.exited, 1);
     assert.match(app.output(), /ALLOWED_ORIGINS/);
   });
@@ -97,6 +106,7 @@ describe(`npm run start:prod ("${script}")`, () => {
     const port = await freePort();
     const env = cleanEnv({
       ALLOWED_ORIGINS: 'http://localhost:4200',
+      DATABASE_URL,
       PORT: String(port),
       LOG_LEVEL: 'warn',
     });
