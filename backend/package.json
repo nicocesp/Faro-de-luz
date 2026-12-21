@@ -1,0 +1,57 @@
+{
+  "name": "faro-de-luz-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API REST de Faro de Luz (NestJS + Fastify)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^22.22.3"
+  },
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch --exec \"node --env-file-if-exists=.env\"",
+    "start:prod": "node dist/main.js",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "vitest run --config vitest.config.e2e.ts",
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build"
+  },
+  "dependencies": {
+    "@fastify/helmet": "13.2.1",
+    "@nestjs/common": "12.7.3",
+    "@nestjs/core": "12.7.3",
+    "@nestjs/platform-fastify": "12.7.3",
+    "@nestjs/throttler": "6.8.0",
+    "class-transformer": "0.5.1",
+    "class-validator": "0.15.1",
+    "fastify": "5.12.10",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@nestjs/cli": "12.0.15",
+    "@nestjs/schematics": "12.0.17",
+    "@nestjs/testing": "12.7.3",
+    "@types/node": "22.20.8",
+    "eslint": "10.17.0",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "type": "module",
+  "overrides": {
+    "minimatch": "11.0.19"
+  }
+}
