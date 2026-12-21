@@ -1,0 +1,10 @@
+# Falsos positivos revisados (Fase 03): contraseñas y secreto CSRF SINTÉTICOS de pruebas
+# (cuentas *@example.invalid en la base desechable *_test). No son credenciales reales.
+# Formato de gitleaks: commit:archivo:regla:línea.
+20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/https-session.integration-spec.ts:generic-api-key:146
+20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/https-session.integration-spec.ts:generic-api-key:156
+20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/support/harness.ts:generic-api-key:58
+20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/support/harness.ts:generic-api-key:114
+7371654f2c44e356498045c5f612e1cd8d201187:frontend/test-browser/cms-auth.browser.mjs:generic-api-key:370
+9698ef8dc4f0a82cf60f2aebe910d8f97a1ecaa6:backend/src/cli/bootstrap-owner-command.spec.ts:generic-api-key:8
+20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/access-flows.integration-spec.ts:generic-api-key:18
