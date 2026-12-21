@@ -23,10 +23,22 @@ export function toFastifyTrustProxy(
 }
 
 /** Adaptador Fastify con límites, registro estructurado e identificador de solicitud. */
-export function createFastifyAdapter(config: AppConfig): FastifyAdapter {
+export interface AdapterOptions {
+  /** Certificado TLS: solo pruebas HTTPS locales (en producción TLS termina en el proxy). */
+  readonly https?: { readonly key: string; readonly cert: string };
+  /** Destino del registro: solo pruebas que inspeccionan los logs. */
+  readonly logStream?: { write(line: string): void };
+}
+
+export function createFastifyAdapter(
+  config: AppConfig,
+  options: AdapterOptions = {},
+): FastifyAdapter {
   return new FastifyAdapter({
+    ...(options.https ? { https: { ...options.https } } : {}),
     logger: {
       level: config.logLevel,
+      ...(options.logStream ? { stream: options.logStream } : {}),
       redact: {
         paths: ['req.headers.cookie', 'req.headers.authorization', 'req.headers["x-csrf-token"]'],
         censor: '[oculto]',
