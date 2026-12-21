@@ -5,13 +5,20 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import {
   pgClientConfig,
+  resolveAdminDatabaseTarget,
   resolveTestDatabaseTarget,
   TEST_DATABASE_MARKER,
+  TEST_ROLE_MARKER,
   UnsafeTestDatabaseError,
   type TestDatabaseTarget,
 } from '../../scripts/test-database-target.mjs';
 
-export { resolveTestDatabaseTarget, UnsafeTestDatabaseError, type TestDatabaseTarget };
+export {
+  resolveAdminDatabaseTarget,
+  resolveTestDatabaseTarget,
+  UnsafeTestDatabaseError,
+  type TestDatabaseTarget,
+};
 
 export const BACKEND_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const VIGENTE_DIR = join(BACKEND_DIR, '..', 'docs', 'vigente');
@@ -62,6 +69,7 @@ interface Identity {
   database: string;
   usr: string;
   marker: string | null;
+  roleMarker: string | null;
   superuser: boolean;
 }
 
@@ -89,7 +97,8 @@ export async function prepareTestDatabase(
   try {
     const result = await client.query(
       `SELECT current_database() AS database, current_user AS usr,
-              shobj_description(d.oid, 'pg_database') AS marker, r.rolsuper AS superuser
+              shobj_description(d.oid, 'pg_database') AS marker,
+              shobj_description(r.oid, 'pg_authid') AS "roleMarker", r.rolsuper AS superuser
        FROM pg_database d JOIN pg_roles r ON r.rolname = current_user
        WHERE d.datname = current_database()`,
     );
@@ -98,10 +107,11 @@ export async function prepareTestDatabase(
       identity?.database !== target.database ||
       identity.usr !== target.user ||
       identity.marker !== TEST_DATABASE_MARKER ||
+      identity.roleMarker !== TEST_ROLE_MARKER ||
       identity.superuser
     ) {
       throw new UnsafeTestDatabaseError(
-        'El destino efectivo no es una base de pruebas aprovisionada (nombre, rol o marca ' +
+        'El destino efectivo no es una base de pruebas aprovisionada (nombre, rol o marcas ' +
           'distintos, o rol superusuario). No se modifica nada.',
       );
     }

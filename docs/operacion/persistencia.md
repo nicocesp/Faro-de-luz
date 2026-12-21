@@ -116,21 +116,33 @@ Las pruebas de integración ejecutan `DROP SCHEMA public CASCADE`. Protección p
 2. **Distinta de desarrollo**: nombre de base distinto del efectivo de `DATABASE_URL`
    (interpretada como lo haría node-postgres, sin fiarse de `localhost` frente a
    `127.0.0.1`) y usuario distinto. `NODE_ENV=production` se rechaza.
-3. **Credenciales exclusivas**: `npm run db:test:provision` crea `faro_tester` sin
-   superusuario, CREATEDB ni CREATEROLE, como propietario de `faro_test`, marca la base
-   como desechable con un comentario y quita `CONNECT` a `PUBLIC` sobre `faro_dev` (su
-   propio usuario lo conserva). El rol de pruebas no puede conectarse a la base de
-   desarrollo (probado). Nunca toma una base existente sin la marca.
+3. **Credenciales exclusivas**: `npm run db:test:provision` valida primero ambas URL
+   (también `DATABASE_URL`, con el mismo formato estricto, una base que no sea `*_test` y
+   el mismo servidor local) y todas las precondiciones, sin cambiar nada. Solo después
+   crea, si faltan, el rol `faro_tester` (sin SUPERUSER, CREATEDB, CREATEROLE,
+   REPLICATION ni BYPASSRLS, sin membresías y marcado con un comentario como exclusivo de
+   pruebas) y la base `faro_test` de la que es propietario (marcada como desechable), y
+   quita `CONNECT` a `PUBLIC` sobre `faro_dev` (su propio usuario lo conserva). Comprueba
+   que el rol de pruebas recibe `42501` al conectarse a desarrollo y que ambas conexiones
+   ven el mismo clúster. Nunca adopta un rol o una base sin su marca, nunca cambia una
+   contraseña (si la de la URL no es la vigente, se detiene) y repetirlo no cambia nada.
 4. **Destino efectivo antes de borrar**: ya conectado, se comprueba que
-   `current_database()` y `current_user` son los validados, que la base tiene la marca y
-   que el rol no es superusuario. Si algo no coincide, no se modifica nada.
+   `current_database()` y `current_user` son los validados, que la base y el rol tienen
+   sus marcas y que el rol no es superusuario. Si algo no coincide, no se modifica nada.
 5. **Mismo destino para todos**: node-postgres recibe los campos sueltos validados (no
    una cadena) y Prisma CLI la url canónica reconstruida, sin variables `PG*`.
 
-Una prueba crea una base desechable `faro_centinela_test` con una tabla centinela, lanza
-contra ella los escenarios rechazados (alias, `?host=`, `?port=`, puerto omitido, URL mal
-formada, producción y una URL correcta hacia una base no aprovisionada) y comprueba que
-la tabla sigue intacta y que no se ejecutó ninguna migración.
+Las pruebas que necesitan recursos con el administrador local (tabla centinela, roles
+ajenos simulados) los crean con un **nombre único por ejecución** y una marca con el
+identificador de la ejecución, sin `DROP` previo: si el nombre existe, se elige otro o se
+aborta. Al final solo eliminan lo que esa ejecución creó, tras verificar nombre,
+propietario y marca (F02-H01-A). La centinela comprueba que los escenarios rechazados
+(alias, `?host=`, `?port=`, puerto omitido, URL mal formada, producción y una URL correcta
+hacia una base no aprovisionada) no tocan sus datos ni ejecutan migraciones.
+
+> Si aprovisionaste con una versión anterior (rol `faro_tester` sin marca), el comando
+> ahora se niega a adoptarlo. Elimina a mano el rol y la base de pruebas, o recrea el
+> volumen con `docker compose down -v`, y vuelve a ejecutarlo.
 
 ## Seguridad
 

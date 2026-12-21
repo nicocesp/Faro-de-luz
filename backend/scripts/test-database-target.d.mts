@@ -1,10 +1,11 @@
-import type { ClientConfig } from 'pg';
+import type { Client, ClientConfig } from 'pg';
 
 export declare const TEST_DATABASE_MARKER: string;
+export declare const TEST_ROLE_MARKER: string;
 
 export declare class UnsafeTestDatabaseError extends Error {}
 
-export interface TestDatabaseTarget {
+export interface DatabaseTarget {
   readonly host: string;
   readonly port: number;
   readonly user: string;
@@ -12,14 +13,16 @@ export interface TestDatabaseTarget {
   readonly database: string;
   readonly url: string;
 }
+/** Compatibilidad con el nombre usado en las pruebas. */
+export type TestDatabaseTarget = DatabaseTarget;
 
-export declare function resolveTestDatabaseTarget(
-  env: Readonly<Record<string, string | undefined>>,
-): TestDatabaseTarget;
+type Env = Readonly<Record<string, string | undefined>>;
 
-export declare function assertLocalAdminUrl(raw: string | undefined): void;
-
+export declare function resolveAdminDatabaseTarget(env: Env): DatabaseTarget;
+export declare function resolveTestDatabaseTarget(env: Env): DatabaseTarget;
 export declare function pgClientConfig(
-  target: TestDatabaseTarget,
+  target: DatabaseTarget,
   applicationName: string,
+  database?: string,
 ): ClientConfig;
+export declare function clusterIdentity(client: Client, databaseName: string): Promise<string>;
