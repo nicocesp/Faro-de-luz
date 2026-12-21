@@ -8,8 +8,9 @@ por WARCES. Tiene dos partes:
 - **CMS propio**: panel para que el equipo de la iglesia publique y apruebe contenido
   sin tocar código ni hacer nuevos despliegues.
 
-> **Estado: Fase 01 — Fundación técnica.** Hay una base ejecutable y verificada,
-> pero todavía no hay funcionalidades de negocio (ver [Pendiente](#pendiente)).
+> **Estado: Fase 02 — Persistencia.** Fase 01 aprobada. El backend se conecta a
+> PostgreSQL 17 mediante Prisma 7.10.1 con la migración inicial y el seed v0.4.
+> Todavía no hay funcionalidades de negocio (ver [Pendiente](#pendiente)).
 
 ## Arquitectura
 
@@ -20,7 +21,7 @@ el mismo origen:
 Navegador ──► Angular (SSR para el portal, CSR para /cms)
                  │  /api/v1  (mismo origen: proxy en desarrollo y en producción)
                  ▼
-              NestJS + Fastify ──► PostgreSQL 17 (Prisma, desde la Fase 02)
+              NestJS + Fastify ──► Prisma 7 (adaptador pg) ──► PostgreSQL 17
 ```
 
 - Backend organizado como `Controller → Servicio de aplicación → Dominio → Persistencia`,
@@ -51,7 +52,8 @@ Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lo
 | ESLint / typescript-eslint / angular-eslint              | 10.17.0 / 8.76.0 / 22.8.0                           |
 | Prettier                                                 | 3.10.3                                              |
 | PostgreSQL (imagen Docker)                               | 17.12-alpine                                        |
-| Prisma (referencia para la Fase 02)                      | 7.10.1                                              |
+| Prisma CLI / @prisma/client / @prisma/adapter-pg         | 7.10.1                                              |
+| pg (node-postgres)                                       | 8.23.1                                              |
 | yaml (lectura del contrato en pruebas de backend)        | 2.9.1                                               |
 
 ## Estructura del repositorio
@@ -64,9 +66,14 @@ faro-de-luz/
 │   │   ├── app.module.ts    Módulo raíz y guards/filtros globales
 │   │   ├── bootstrap/       Creación de la app, prefijo /api/v1, apagado ordenado
 │   │   ├── config/          Esquema de variables de entorno y configuración inyectable
-│   │   ├── common/          errors/ http/ logging/ security/ (transversal)
+│   │   ├── common/          errors/ http/ logging/ security/ temporal/ (transversal)
+│   │   ├── infrastructure/persistence/  PrismaClient compartido y su cierre
 │   │   └── modules/health/  GET /api/v1/health
-│   └── test/                Pruebas e2e
+│   ├── prisma/              schema, migración inicial y seed (copias del paquete BD v0.3)
+│   ├── prisma.config.ts     Configuración de Prisma CLI
+│   ├── scripts/db-seed.mjs  Ejecuta el seed
+│   ├── generated/prisma/    Cliente generado (no se versiona)
+│   └── test/                e2e, contrato e integración con PostgreSQL
 ├── frontend/                Angular (portal SSR + CMS CSR)
 │   └── src/app/
 │       ├── core/api/        Cliente HTTP (URL base, servicio de salud)
@@ -77,6 +84,7 @@ faro-de-luz/
 │       └── app.routes.server.ts   Modo de renderizado por ruta (SSR / CSR)
 ├── docs/                    Documentación de ingeniería (ver docs/README.md)
 │   ├── vigente/             Versiones de referencia (Adenda v0.3, OpenAPI v0.3, BD v0.3…)
+│   ├── operacion/           Persistencia y propietario inicial
 │   └── historico/           Versiones anteriores, obsoletas para implementar
 ├── scripts/                 check-ports.mjs, verify.mjs
 ├── .github/workflows/ci.yml Integración continua
@@ -84,8 +92,8 @@ faro-de-luz/
 └── .env.example             Variables de Docker Compose
 ```
 
-No hay carpeta `infrastructure/` ni `frontend/src/app/shared/` todavía: se crearán
-cuando tengan contenido real (despliegue en Render; primer componente reutilizable).
+No hay carpeta `frontend/src/app/shared/` todavía: se creará con el primer componente
+reutilizable. Detalle de la persistencia: [docs/operacion/persistencia.md](docs/operacion/persistencia.md).
 
 ### Módulos previstos del backend
 
@@ -114,11 +122,11 @@ módulo. Solo `health` existe hoy.
 Cada parte tiene su `.env.example`. Copia el archivo a `.env` en la misma carpeta y
 cambia los valores. Los `.env` están excluidos de Git.
 
-| Archivo                 | Variables                                                                                                                                                                | Para qué                           |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
-| `.env.example` (raíz)   | `POSTGRES_USER`, `POSTGRES_PASSWORD` (obligatoria), `POSTGRES_DB`, `POSTGRES_PORT` (5433)                                                                                | Docker Compose                     |
-| `backend/.env.example`  | `NODE_ENV`, `HOST`, `PORT`, `LOG_LEVEL`, `ALLOWED_ORIGINS` (obligatoria), `TRUST_PROXY`, `BODY_LIMIT_BYTES`, `REQUEST_TIMEOUT_MS`, `RATE_LIMIT_TTL_MS`, `RATE_LIMIT_MAX` | API                                |
-| `frontend/.env.example` | `HOST`, `PORT`, `NG_ALLOWED_HOSTS`, `BACKEND_URL`                                                                                                                        | Servidor SSR y proxy de desarrollo |
+| Archivo                 | Variables                                                                                                                                                                                                                                                                      | Para qué                           |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------- |
+| `.env.example` (raíz)   | `POSTGRES_USER`, `POSTGRES_PASSWORD` (obligatoria), `POSTGRES_DB`, `POSTGRES_PORT` (5433)                                                                                                                                                                                      | Docker Compose                     |
+| `backend/.env.example`  | `NODE_ENV`, `HOST`, `PORT`, `LOG_LEVEL`, `ALLOWED_ORIGINS` (obligatoria), `TRUST_PROXY`, `BODY_LIMIT_BYTES`, `REQUEST_TIMEOUT_MS`, `RATE_LIMIT_TTL_MS`, `RATE_LIMIT_MAX`, `DATABASE_URL` (obligatoria), `DATABASE_POOL_MAX`, `TEST_DATABASE_URL` (solo pruebas de integración) | API                                |
+| `frontend/.env.example` | `HOST`, `PORT`, `NG_ALLOWED_HOSTS`, `BACKEND_URL`                                                                                                                                                                                                                              | Servidor SSR y proxy de desarrollo |
 
 Cómo se cargan:
 
@@ -130,6 +138,10 @@ Cómo se cargan:
 - **`ng serve`** no lee `.env`. Si necesitas otro backend, exporta `BACKEND_URL` antes
   de ejecutarlo.
 - **Docker Compose** lee el `.env` de la raíz.
+
+`DATABASE_URL` debe usar el mismo usuario y contraseña que `POSTGRES_USER` y
+`POSTGRES_PASSWORD` del `.env` de la raíz. Prisma CLI (`npm run db:*`) también lee
+`backend/.env`.
 
 El backend valida sus variables al arrancar, sin excepciones. Si falta alguna o es
 incorrecta, se detiene con código 1 y un mensaje que nombra la variable (nunca su
@@ -145,10 +157,12 @@ node scripts/check-ports.mjs
 cp .env.example .env            # y cambia POSTGRES_PASSWORD
 docker compose up -d --wait     # espera a que el healthcheck esté en "healthy"
 
-# Terminal 2 — backend en http://localhost:3000/api/v1/health
+# Terminal 2 — base de datos y backend en http://localhost:3000/api/v1/health
 cd backend
-cp .env.example .env
-npm ci
+cp .env.example .env            # misma contraseña que POSTGRES_PASSWORD
+npm ci                          # también genera el cliente Prisma
+npm run db:migrate              # migración inicial (solo la primera vez)
+npm run db:seed                 # roles y permisos; se puede repetir
 npm run start:dev
 
 # Terminal 3 — frontend en http://localhost:4200
@@ -163,29 +177,30 @@ En Windows (cmd o PowerShell), usa `copy` en lugar de `cp`.
 - `http://localhost:4200/cms` — CMS, renderizado en el navegador; muestra si la API
   responde a través del proxy `/api`.
 
-La base de datos arranca vacía: la migración institucional y el seed se aplican en
-la Fase 02. Para borrar los datos locales: `docker compose down -v`.
+El servidor nunca migra ni ejecuta el seed por sí mismo. Para borrar los datos
+locales: `docker compose down -v` (después repite `db:migrate` y `db:seed`).
 
 ## Pruebas y validación
 
-| Comando                   | Dónde    | Qué hace                                                                                      |
-| ------------------------- | -------- | --------------------------------------------------------------------------------------------- |
-| `npm test`                | backend  | Pruebas unitarias (Vitest)                                                                    |
-| `npm run test:e2e`        | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                            |
-| `npm run test:contract`   | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01 |
-| `npm run test:smoke`      | backend  | Arranque compilado con y sin `.env` (tras el build)                                           |
-| `npm test`                | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                    |
-| `npm run test:http`       | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build)        |
-| `npm run lint`            | ambos    | ESLint                                                                                        |
-| `npm run typecheck`       | ambos    | Comprobación de tipos de TypeScript                                                           |
-| `npm run format:check`    | ambos    | Prettier                                                                                      |
-| `npm run verify`          | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                           |
-| `node scripts/verify.mjs` | raíz     | Backend, frontend y validación de Docker Compose                                              |
+| Comando                    | Dónde    | Qué hace                                                                                                                                                |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                 | backend  | Pruebas unitarias (Vitest)                                                                                                                              |
+| `npm run test:e2e`         | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                                                                                      |
+| `npm run test:contract`    | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01                                                           |
+| `npm run test:smoke`       | backend  | Arranque compilado con y sin `.env` (tras el build)                                                                                                     |
+| `npm run test:integration` | backend  | PostgreSQL real (`TEST_DATABASE_URL`): migración, catálogo físico, seed, integridad, transacciones, ciclo de vida, fechas. Requiere `docker compose up` |
+| `npm test`                 | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                                                                              |
+| `npm run test:http`        | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build)                                                                  |
+| `npm run lint`             | ambos    | ESLint                                                                                                                                                  |
+| `npm run typecheck`        | ambos    | Comprobación de tipos de TypeScript                                                                                                                     |
+| `npm run format:check`     | ambos    | Prettier                                                                                                                                                |
+| `npm run verify`           | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                                                                                     |
+| `node scripts/verify.mjs`  | raíz     | Backend, integración con PostgreSQL, frontend y validación de Docker Compose                                                                            |
 
 ## Compilación
 
 ```bash
-# Backend: dist/main.js, con backend/.env (o las variables exportadas)
+# Backend: dist/src/main.js, con backend/.env (o las variables exportadas)
 cd backend
 npm run build
 npm run start:prod
@@ -204,6 +219,10 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
 | Bundles con hash de Angular (`main-*.js`, `chunk-*.js`, `styles-*.css`, `media/`) | `public, max-age=31536000, immutable` |
 | Otros archivos de `public/` (por ejemplo, `favicon.ico`)                          | `no-cache` (se revalidan con ETag)    |
 
+> **Observación R01 (abierta).** Hoy cualquier archivo bajo `media/` recibe caché de un
+> año aunque no tenga hash. No hay archivos así todavía; debe corregirse antes de
+> añadir fotografías, recursos sin hash o la identidad visual definitiva.
+
 ## Convenciones de desarrollo
 
 - **Ramas**: `main` (estable), `develop` (integración), `feature/<descripción>`.
@@ -220,7 +239,7 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
   crear módulos, interfaces ni endpoints vacíos por adelantado.
 - **Secretos**: nunca en el repositorio; la CI ejecuta gitleaks.
 
-## Qué hay implementado (Fase 01)
+## Qué hay implementado (Fases 01 y 02)
 
 **Backend**
 
@@ -238,6 +257,10 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
   (`413`), tiempo máximo de solicitud y límite de solicitudes por IP (`429` con
   `Retry-After`).
 - Apagado ordenado con SIGTERM y SIGINT.
+- Persistencia (Fase 02): Prisma 7.10.1 con el adaptador oficial de PostgreSQL, un
+  único `PrismaClient` inyectable con pool acotado y cerrado al apagar, migración
+  inicial y seed v0.4 del paquete BD v0.3 sin cambios, utilidad de fechas civiles y
+  pruebas de integración sobre PostgreSQL real.
 
 **Frontend**
 
@@ -250,9 +273,10 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
 
 - **Confirmaciones del pastor**: alcance de ADMIN, canales reales de YouTube y
   política de revisión (ver `docs/README.md`).
-- **Fase 02**: Prisma 7.10.1, migración institucional y seed v0.4 de
-  `docs/vigente/03_datos/paquete-bd-v0.3/`, y `DATABASE_URL`.
-- **Fase 03**: autenticación (sesión opaca, CSRF, Argon2id), usuarios, roles y permisos.
+- **Fase 03**: autenticación (sesión opaca, CSRF, Argon2id), usuarios, roles y
+  permisos, y alta del propietario inicial
+  ([docs/operacion/propietario-inicial.md](docs/operacion/propietario-inicial.md)).
+- **Observación R01** de la Fase 01 (caché de `media/` sin hash).
 - **Fases posteriores**: contenido editorial, cultos, multimedia, YouTube, Resend,
   auditoría, portal real, diseño visual, Swagger generado desde NestJS y
   comparación con el contrato, despliegue en Render.

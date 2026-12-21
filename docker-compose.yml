@@ -1,6 +1,6 @@
 # Entorno local de desarrollo de Faro de Luz.
 # Solo PostgreSQL: backend y frontend se ejecutan con npm para recargar en caliente.
-# La migración institucional y el seed se aplican en la Fase 02 (no aquí).
+# La migración y el seed se aplican con npm run db:migrate / db:seed (backend/).
 name: faro-de-luz
 
 services:
