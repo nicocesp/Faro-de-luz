@@ -69,7 +69,7 @@ function declaredRoutes(): Route[] {
       if (typeof handler !== 'function' || name === 'constructor') return [];
       const sub = Reflect.getMetadata(PATH_METADATA, handler) as string | undefined;
       if (sub === undefined) return [];
-      const method = RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number];
+      const method = String(RequestMethod[Reflect.getMetadata(METHOD_METADATA, handler) as number]);
       const isPublic =
         Reflect.getMetadata(IS_PUBLIC, handler) === true ||
         Reflect.getMetadata(IS_PUBLIC, controller) === true;
