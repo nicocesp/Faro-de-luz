@@ -1,0 +1,24 @@
+#!/usr/bin/env node
+// Validación completa local, equivalente a la CI: backend, frontend y Docker Compose.
+// Uso: node scripts/verify.mjs   (requiere haber ejecutado npm ci en backend y frontend)
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+const steps = [
+  ['Backend', 'npm run verify', join(root, 'backend')],
+  ['Frontend', 'npm run verify', join(root, 'frontend')],
+  ['Docker Compose', 'docker compose --env-file .env.example config --quiet', root],
+];
+
+const results = steps.map(([name, command, cwd]) => {
+  console.log(`\n=== ${name}: ${command}`);
+  const { status } = spawnSync(command, { cwd, stdio: 'inherit', shell: true });
+  return { name, ok: status === 0 };
+});
+
+console.log('\n=== Resumen');
+for (const { name, ok } of results) console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}`);
+process.exit(results.every(({ ok }) => ok) ? 0 : 1);

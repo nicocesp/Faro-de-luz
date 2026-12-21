@@ -1,0 +1,38 @@
+# Entorno local de desarrollo de Faro de Luz.
+# Solo PostgreSQL: backend y frontend se ejecutan con npm para recargar en caliente.
+# La migración institucional y el seed se aplican en la Fase 02 (no aquí).
+name: faro-de-luz
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-faro}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env (copia .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-faro_dev}
+      # Autenticación por contraseña SCRAM también para conexiones locales.
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --auth-local=scram-sha-256
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      # Solo en la interfaz local de la máquina; 5433 evita chocar con un PostgreSQL instalado.
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    networks:
+      - faro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  postgres-data:
+    name: faro-de-luz-postgres-data
+
+networks:
+  faro:
+    name: faro-de-luz
