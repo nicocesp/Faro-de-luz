@@ -11,7 +11,7 @@
     "build": "nest build",
     "start": "nest start --exec \"node --env-file-if-exists=.env\"",
     "start:dev": "nest start --watch --exec \"node --env-file-if-exists=.env\"",
-    "start:prod": "node --env-file-if-exists=.env dist/main.js",
+    "start:prod": "node --env-file-if-exists=.env dist/src/main.js",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
@@ -22,7 +22,15 @@
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run test:contract && npm run build && npm run test:smoke",
     "test:smoke": "node --test test-smoke/start-prod.test.mjs",
-    "test:contract": "vitest run --config vitest.config.contract.ts"
+    "test:contract": "vitest run --config vitest.config.contract.ts",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate deploy",
+    "db:status": "prisma migrate status",
+    "db:drift": "prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code",
+    "db:seed": "prisma db seed",
+    "test:integration": "vitest run --config vitest.config.integration.ts"
   },
   "dependencies": {
     "@fastify/helmet": "13.2.1",
@@ -30,9 +38,12 @@
     "@nestjs/core": "12.7.3",
     "@nestjs/platform-fastify": "12.7.3",
     "@nestjs/throttler": "6.8.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "fastify": "5.12.10",
+    "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "zod": "4.6.7"
@@ -43,10 +54,12 @@
     "@nestjs/schematics": "12.0.17",
     "@nestjs/testing": "12.7.3",
     "@types/node": "22.20.8",
+    "@types/pg": "8.16.0",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "globals": "17.15.0",
     "prettier": "3.10.3",
+    "prisma": "7.10.1",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4",
@@ -55,6 +68,7 @@
   },
   "type": "module",
   "overrides": {
-    "minimatch": "11.0.19"
+    "minimatch": "11.0.19",
+    "effect": "3.22.6"
   }
 }

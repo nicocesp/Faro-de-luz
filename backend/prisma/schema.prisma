@@ -1,0 +1,488 @@
+// WARCES | Faro de Luz | PostgreSQL 17 | Prisma ORM 7.10.1
+// Las restricciones CHECK y el índice parcial residen en migration.sql.
+generator client {
+  provider = "prisma-client"
+  output = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+  relationMode = "foreignKeys"
+}
+
+enum RoleCode {
+  OWNER
+  ADMIN
+  EDITOR
+  @@map("role_code")
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+  @@map("user_status")
+}
+
+enum PermissionEffect {
+  ALLOW
+  DENY
+  @@map("permission_effect")
+}
+
+enum AccessTokenKind {
+  INVITATION
+  RECOVERY
+  @@map("access_token_kind")
+}
+
+enum AuditOrigin {
+  USER
+  SYSTEM
+  @@map("audit_origin")
+}
+
+enum ContentKind {
+  PROFILE
+  PAGE
+  NEWS
+  SERMON
+  EVENT
+  RECURRING_SERVICE
+  SPECIAL_SERVICE
+  SERVICE_EXCEPTION
+  THEME
+  @@map("content_kind")
+}
+
+enum ContentStage {
+  DRAFT
+  PUBLISHED
+  @@map("content_stage")
+}
+
+enum ReviewState {
+  NOT_REQUESTED
+  IN_REVIEW
+  APPROVED
+  RETURNED
+  @@map("review_state")
+}
+
+enum SocialPlatform {
+  FACEBOOK
+  INSTAGRAM
+  YOUTUBE
+  TIKTOK
+  X
+  @@map("social_platform")
+}
+
+enum BusinessStatus {
+  ACTIVE
+  CANCELLED
+  @@map("business_status")
+}
+
+enum ExceptionOperation {
+  RESCHEDULE
+  CANCEL
+  @@map("exception_operation")
+}
+
+model Role {
+  id String @id(map: "roles_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code RoleCode @unique(map: "roles_code_key")
+  name String @db.VarChar(150)
+
+  rolePermissionRoleIdRefs RolePermission[] @relation("RolePermissionRoleId")
+  userRoleIdRefs User[] @relation("UserRoleId")
+
+  @@map("roles")
+}
+
+model Permission {
+  id String @id(map: "permissions_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code String @unique(map: "permissions_code_key") @db.VarChar(120)
+  description String @db.Text
+  delegable Boolean @default(false)
+
+  rolePermissionPermissionIdRefs RolePermission[] @relation("RolePermissionPermissionId")
+  userPermissionOverridePermissionIdRefs UserPermissionOverride[] @relation("UserPermissionOverridePermissionId")
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId String @db.Uuid @map("role_id")
+  permissionId String @db.Uuid @map("permission_id")
+
+  role Role @relation("RolePermissionRoleId", fields: [roleId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "role_permissions_role_id_fkey")
+  permission Permission @relation("RolePermissionPermissionId", fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "role_permissions_permission_id_fkey")
+
+  @@id([roleId, permissionId], map: "role_permissions_pkey")
+  @@index([permissionId], map: "role_permissions_permission_id_idx")
+  @@map("role_permissions")
+}
+
+model User {
+  id String @id(map: "users_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roleId String @db.Uuid @map("role_id")
+  email String @unique(map: "users_email_key") @db.VarChar(254)
+  displayName String @db.VarChar(120) @map("display_name")
+  passwordHash String? @db.Text @map("password_hash")
+  status UserStatus @default(INVITED)
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+
+  role Role @relation("UserRoleId", fields: [roleId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "users_role_id_fkey")
+  userPermissionOverrideUserIdRefs UserPermissionOverride[] @relation("UserPermissionOverrideUserId")
+  userPermissionOverrideAssignedByRefs UserPermissionOverride[] @relation("UserPermissionOverrideAssignedBy")
+  sessionUserIdRefs Session[] @relation("SessionUserId")
+  accessTokenUserIdRefs AccessToken[] @relation("AccessTokenUserId")
+  accessTokenIssuedByRefs AccessToken[] @relation("AccessTokenIssuedBy")
+  auditLogActorIdRefs AuditLog[] @relation("AuditLogActorId")
+  contentEditionCreatedByRefs ContentEdition[] @relation("ContentEditionCreatedBy")
+  contentEditionUpdatedByRefs ContentEdition[] @relation("ContentEditionUpdatedBy")
+  contentEditionApprovedByRefs ContentEdition[] @relation("ContentEditionApprovedBy")
+  contentEditionPublishedByRefs ContentEdition[] @relation("ContentEditionPublishedBy")
+  mediaAssetUploadedByRefs MediaAsset[] @relation("MediaAssetUploadedBy")
+
+  @@index([roleId], map: "users_role_id_idx")
+  @@map("users")
+}
+
+model UserPermissionOverride {
+  userId String @db.Uuid @map("user_id")
+  permissionId String @db.Uuid @map("permission_id")
+  effect PermissionEffect
+  assignedBy String @db.Uuid @map("assigned_by")
+  assignedAt DateTime @default(now()) @db.Timestamptz(3) @map("assigned_at")
+
+  user User @relation("UserPermissionOverrideUserId", fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "user_permission_overrides_user_id_fkey")
+  permission Permission @relation("UserPermissionOverridePermissionId", fields: [permissionId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "user_permission_overrides_permission_id_fkey")
+  assignedByUser User @relation("UserPermissionOverrideAssignedBy", fields: [assignedBy], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "user_permission_overrides_assigned_by_fkey")
+
+  @@id([userId, permissionId], map: "user_permission_overrides_pkey")
+  @@index([permissionId], map: "user_permission_overrides_permission_id_idx")
+  @@index([assignedBy], map: "user_permission_overrides_assigned_by_idx")
+  @@map("user_permission_overrides")
+}
+
+model Session {
+  id String @id(map: "sessions_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @db.Uuid @map("user_id")
+  tokenHash String @unique(map: "sessions_token_hash_key") @db.VarChar(64) @map("token_hash")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+
+  user User @relation("SessionUserId", fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "sessions_user_id_fkey")
+
+  @@index([userId, revokedAt, expiresAt], map: "sessions_user_id_revoked_at_expires_at_idx")
+  @@map("sessions")
+}
+
+model AccessToken {
+  id String @id(map: "access_tokens_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId String @db.Uuid @map("user_id")
+  issuedBy String? @db.Uuid @map("issued_by")
+  kind AccessTokenKind
+  tokenHash String @unique(map: "access_tokens_token_hash_key") @db.VarChar(64) @map("token_hash")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  expiresAt DateTime @db.Timestamptz(3) @map("expires_at")
+  consumedAt DateTime? @db.Timestamptz(3) @map("consumed_at")
+  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+
+  user User @relation("AccessTokenUserId", fields: [userId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "access_tokens_user_id_fkey")
+  issuedByUser User? @relation("AccessTokenIssuedBy", fields: [issuedBy], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "access_tokens_issued_by_fkey")
+
+  @@index([userId, kind, expiresAt], map: "access_tokens_user_id_kind_expires_at_idx")
+  @@index([issuedBy], map: "access_tokens_issued_by_idx")
+  @@unique([userId, kind], map: "access_tokens_open_user_kind_key", where: raw("consumed_at IS NULL AND revoked_at IS NULL"))
+  @@map("access_tokens")
+}
+
+model AuditLog {
+  id String @id(map: "audit_logs_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId String? @db.Uuid @map("actor_id")
+  origin AuditOrigin
+  action String @db.VarChar(80)
+  targetType String @db.VarChar(80) @map("target_type")
+  targetId String? @db.VarChar(180) @map("target_id")
+  occurredAt DateTime @default(now()) @db.Timestamptz(3) @map("occurred_at")
+  details Json? @db.JsonB
+
+  actor User? @relation("AuditLogActorId", fields: [actorId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "audit_logs_actor_id_fkey")
+
+  @@index([occurredAt], map: "audit_logs_occurred_at_idx")
+  @@index([targetType, targetId, occurredAt], map: "audit_logs_target_type_target_id_occurred_at_idx")
+  @@index([actorId], map: "audit_logs_actor_id_idx")
+  @@map("audit_logs")
+}
+
+model ContentItem {
+  id String @id(map: "content_items_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind ContentKind
+  routeKey String? @db.VarChar(160) @map("route_key")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  archivedAt DateTime? @db.Timestamptz(3) @map("archived_at")
+
+  contentEditionContentIdRefs ContentEdition[] @relation("ContentEditionContentId")
+  serviceExceptionKeyContentIdRef ServiceExceptionKey? @relation("ServiceExceptionKeyContentId")
+  serviceExceptionKeySeriesIdRefs ServiceExceptionKey[] @relation("ServiceExceptionKeySeriesId")
+
+  @@unique([kind, routeKey], map: "content_items_kind_route_key_key")
+  @@index([kind, archivedAt], map: "content_items_kind_archived_at_idx")
+  @@map("content_items")
+}
+
+model ContentEdition {
+  id String @id(map: "content_editions_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contentId String @db.Uuid @map("content_id")
+  stage ContentStage @default(DRAFT)
+  revision Int @default(1)
+  reviewState ReviewState? @default(NOT_REQUESTED) @map("review_state")
+  createdBy String @db.Uuid @map("created_by")
+  updatedBy String @db.Uuid @map("updated_by")
+  approvedBy String? @db.Uuid @map("approved_by")
+  approvedRevision Int? @map("approved_revision")
+  approvedAt DateTime? @db.Timestamptz(3) @map("approved_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3) @map("updated_at")
+  publishedBy String? @db.Uuid @map("published_by")
+  publishedAt DateTime? @db.Timestamptz(3) @map("published_at")
+
+  content ContentItem @relation("ContentEditionContentId", fields: [contentId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "content_editions_content_id_fkey")
+  createdByUser User @relation("ContentEditionCreatedBy", fields: [createdBy], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "content_editions_created_by_fkey")
+  updatedByUser User @relation("ContentEditionUpdatedBy", fields: [updatedBy], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "content_editions_updated_by_fkey")
+  approvedByUser User? @relation("ContentEditionApprovedBy", fields: [approvedBy], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "content_editions_approved_by_fkey")
+  publishedByUser User? @relation("ContentEditionPublishedBy", fields: [publishedBy], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "content_editions_published_by_fkey")
+  editionImageEditionIdRefs EditionImage[] @relation("EditionImageEditionId")
+  churchProfileEditionEditionIdRef ChurchProfileEdition? @relation("ChurchProfileEditionEditionId")
+  pageEditionEditionIdRef PageEdition? @relation("PageEditionEditionId")
+  newsEditionEditionIdRef NewsEdition? @relation("NewsEditionEditionId")
+  sermonEditionEditionIdRef SermonEdition? @relation("SermonEditionEditionId")
+  themeEditionEditionIdRef ThemeEdition? @relation("ThemeEditionEditionId")
+  eventEditionEditionIdRef EventEdition? @relation("EventEditionEditionId")
+  recurringServiceEditionEditionIdRef RecurringServiceEdition? @relation("RecurringServiceEditionEditionId")
+  specialServiceEditionEditionIdRef SpecialServiceEdition? @relation("SpecialServiceEditionEditionId")
+  serviceExceptionEditionEditionIdRef ServiceExceptionEdition? @relation("ServiceExceptionEditionEditionId")
+
+  @@unique([contentId, stage], map: "content_editions_content_id_stage_key")
+  @@index([stage, publishedAt], map: "content_editions_stage_published_at_idx")
+  @@index([createdBy], map: "content_editions_created_by_idx")
+  @@index([updatedBy], map: "content_editions_updated_by_idx")
+  @@index([approvedBy], map: "content_editions_approved_by_idx")
+  @@index([publishedBy], map: "content_editions_published_by_idx")
+  @@map("content_editions")
+}
+
+model MediaAsset {
+  id String @id(map: "media_assets_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  uploadedBy String @db.Uuid @map("uploaded_by")
+  storageKey String @unique(map: "media_assets_storage_key_key") @db.VarChar(512) @map("storage_key")
+  originalName String @db.VarChar(255) @map("original_name")
+  mimeType String @db.VarChar(80) @map("mime_type")
+  sizeBytes Int @map("size_bytes")
+  widthPx Int @map("width_px")
+  heightPx Int @map("height_px")
+  createdAt DateTime @default(now()) @db.Timestamptz(3) @map("created_at")
+
+  uploadedByUser User @relation("MediaAssetUploadedBy", fields: [uploadedBy], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "media_assets_uploaded_by_fkey")
+  editionImageAssetIdRefs EditionImage[] @relation("EditionImageAssetId")
+
+  @@index([uploadedBy], map: "media_assets_uploaded_by_idx")
+  @@map("media_assets")
+}
+
+model EditionImage {
+  id String @id(map: "edition_images_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  editionId String @db.Uuid @map("edition_id")
+  assetId String @db.Uuid @map("asset_id")
+  slot String @db.VarChar(120)
+  position Int @default(0)
+  altText String? @db.VarChar(500) @map("alt_text")
+  isDecorative Boolean @default(false) @map("is_decorative")
+
+  edition ContentEdition @relation("EditionImageEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "edition_images_edition_id_fkey")
+  asset MediaAsset @relation("EditionImageAssetId", fields: [assetId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "edition_images_asset_id_fkey")
+
+  @@unique([editionId, slot, position], map: "edition_images_edition_id_slot_position_key")
+  @@index([assetId], map: "edition_images_asset_id_idx")
+  @@map("edition_images")
+}
+
+model ChurchProfileEdition {
+  editionId String @id(map: "church_profile_editions_pkey") @db.Uuid @map("edition_id")
+  churchName String? @db.VarChar(150) @map("church_name")
+  address String? @db.Text
+  mapUrl String? @db.VarChar(2048) @map("map_url")
+  publicPhone String? @db.VarChar(32) @map("public_phone")
+  whatsappNumber String? @db.VarChar(32) @map("whatsapp_number")
+  publicEmail String? @db.VarChar(254) @map("public_email")
+
+  edition ContentEdition @relation("ChurchProfileEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "church_profile_editions_edition_id_fkey")
+  profileSocialLinkEditionIdRefs ProfileSocialLink[] @relation("ProfileSocialLinkEditionId")
+
+  @@map("church_profile_editions")
+}
+
+model ProfileSocialLink {
+  editionId String @db.Uuid @map("edition_id")
+  platform SocialPlatform
+  url String @db.VarChar(2048)
+
+  edition ChurchProfileEdition @relation("ProfileSocialLinkEditionId", fields: [editionId], references: [editionId], onDelete: Cascade, onUpdate: NoAction, map: "profile_social_links_edition_id_fkey")
+
+  @@id([editionId, platform], map: "profile_social_links_pkey")
+  @@map("profile_social_links")
+}
+
+model PageEdition {
+  editionId String @id(map: "page_editions_pkey") @db.Uuid @map("edition_id")
+  title String? @db.VarChar(200)
+
+  edition ContentEdition @relation("PageEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "page_editions_edition_id_fkey")
+  pageSectionEditionEditionIdRefs PageSectionEdition[] @relation("PageSectionEditionEditionId")
+
+  @@map("page_editions")
+}
+
+model PageSectionEdition {
+  editionId String @db.Uuid @map("edition_id")
+  sectionKey String @db.VarChar(80) @map("section_key")
+  heading String? @db.VarChar(200)
+  body String? @db.Text
+
+  edition PageEdition @relation("PageSectionEditionEditionId", fields: [editionId], references: [editionId], onDelete: Cascade, onUpdate: NoAction, map: "page_section_editions_edition_id_fkey")
+
+  @@id([editionId, sectionKey], map: "page_section_editions_pkey")
+  @@map("page_section_editions")
+}
+
+model NewsEdition {
+  editionId String @id(map: "news_editions_pkey") @db.Uuid @map("edition_id")
+  title String? @db.VarChar(200)
+  body Json? @db.JsonB
+  newsDate DateTime? @db.Date @map("news_date")
+
+  edition ContentEdition @relation("NewsEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "news_editions_edition_id_fkey")
+
+  @@index([newsDate], map: "news_editions_news_date_idx")
+  @@map("news_editions")
+}
+
+model YoutubeChannel {
+  id String @id(map: "youtube_channels_pkey") @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  channelKey String @unique(map: "youtube_channels_channel_key_key") @db.VarChar(64) @map("channel_key")
+  authorUrl String @unique(map: "youtube_channels_author_url_key") @db.VarChar(2048) @map("author_url")
+  name String @db.VarChar(150)
+  isEnabled Boolean @default(true) @map("is_enabled")
+
+  sermonEditionChannelIdRefs SermonEdition[] @relation("SermonEditionChannelId")
+
+  @@map("youtube_channels")
+}
+
+model SermonEdition {
+  editionId String @id(map: "sermon_editions_pkey") @db.Uuid @map("edition_id")
+  title String? @db.VarChar(200)
+  sermonDate DateTime? @db.Date @map("sermon_date")
+  description Json? @db.JsonB
+  preacherName String? @db.VarChar(150) @map("preacher_name")
+  youtubeVideoKey String? @db.VarChar(11) @map("youtube_video_key")
+  channelId String? @db.Uuid @map("channel_id")
+
+  edition ContentEdition @relation("SermonEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "sermon_editions_edition_id_fkey")
+  channel YoutubeChannel? @relation("SermonEditionChannelId", fields: [channelId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "sermon_editions_channel_id_fkey")
+
+  @@index([sermonDate], map: "sermon_editions_sermon_date_idx")
+  @@index([channelId], map: "sermon_editions_channel_id_idx")
+  @@map("sermon_editions")
+}
+
+model ThemeEdition {
+  editionId String @id(map: "theme_editions_pkey") @db.Uuid @map("edition_id")
+  primaryColor String? @db.VarChar(7) @map("primary_color")
+  secondaryColor String? @db.VarChar(7) @map("secondary_color")
+  accentColor String? @db.VarChar(7) @map("accent_color")
+  backgroundColor String? @db.VarChar(7) @map("background_color")
+  textColor String? @db.VarChar(7) @map("text_color")
+
+  edition ContentEdition @relation("ThemeEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "theme_editions_edition_id_fkey")
+
+  @@map("theme_editions")
+}
+
+model EventEdition {
+  editionId String @id(map: "event_editions_pkey") @db.Uuid @map("edition_id")
+  title String? @db.VarChar(200)
+  description Json? @db.JsonB
+  startsAt DateTime? @db.Timestamptz(3) @map("starts_at")
+  endsAt DateTime? @db.Timestamptz(3) @map("ends_at")
+  location String? @db.VarChar(200)
+  businessStatus BusinessStatus @default(ACTIVE) @map("business_status")
+
+  edition ContentEdition @relation("EventEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "event_editions_edition_id_fkey")
+
+  @@index([businessStatus, startsAt], map: "event_editions_business_status_starts_at_idx")
+  @@map("event_editions")
+}
+
+model RecurringServiceEdition {
+  editionId String @id(map: "recurring_service_editions_pkey") @db.Uuid @map("edition_id")
+  name String? @db.VarChar(150)
+  description String? @db.Text
+  weekday Int? @db.SmallInt
+  startTime DateTime? @db.Time(0) @map("start_time")
+  endTime DateTime? @db.Time(0) @map("end_time")
+  endDayOffset Int? @db.SmallInt @map("end_day_offset")
+  validFrom DateTime? @db.Date @map("valid_from")
+  validUntil DateTime? @db.Date @map("valid_until")
+
+  edition ContentEdition @relation("RecurringServiceEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "recurring_service_editions_edition_id_fkey")
+
+  @@index([weekday, validFrom], map: "recurring_service_editions_weekday_valid_from_idx")
+  @@map("recurring_service_editions")
+}
+
+model SpecialServiceEdition {
+  editionId String @id(map: "special_service_editions_pkey") @db.Uuid @map("edition_id")
+  name String? @db.VarChar(150)
+  description String? @db.Text
+  startsAt DateTime? @db.Timestamptz(3) @map("starts_at")
+  endsAt DateTime? @db.Timestamptz(3) @map("ends_at")
+  businessStatus BusinessStatus @default(ACTIVE) @map("business_status")
+
+  edition ContentEdition @relation("SpecialServiceEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "special_service_editions_edition_id_fkey")
+
+  @@index([businessStatus, startsAt], map: "special_service_editions_business_status_starts_at_idx")
+  @@map("special_service_editions")
+}
+
+model ServiceExceptionKey {
+  contentId String @id(map: "service_exception_keys_pkey") @db.Uuid @map("content_id")
+  seriesId String @db.Uuid @map("series_id")
+  originalDate DateTime @db.Date @map("original_date")
+
+  content ContentItem @relation("ServiceExceptionKeyContentId", fields: [contentId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "service_exception_keys_content_id_fkey")
+  series ContentItem @relation("ServiceExceptionKeySeriesId", fields: [seriesId], references: [id], onDelete: Restrict, onUpdate: NoAction, map: "service_exception_keys_series_id_fkey")
+
+  @@unique([seriesId, originalDate], map: "service_exception_keys_series_id_original_date_key")
+  @@map("service_exception_keys")
+}
+
+model ServiceExceptionEdition {
+  editionId String @id(map: "service_exception_editions_pkey") @db.Uuid @map("edition_id")
+  operation ExceptionOperation
+  newStartsAt DateTime? @db.Timestamptz(3) @map("new_starts_at")
+  newEndsAt DateTime? @db.Timestamptz(3) @map("new_ends_at")
+  reason String? @db.VarChar(300)
+
+  edition ContentEdition @relation("ServiceExceptionEditionEditionId", fields: [editionId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "service_exception_editions_edition_id_fkey")
+
+  @@index([newStartsAt], map: "service_exception_editions_new_starts_at_idx")
+  @@map("service_exception_editions")
+}
