@@ -29,6 +29,7 @@ class ProbeDto {
  * pero los guards, el pipe y el filtro globales deben comprobarse sobre una.
  */
 @Controller('__probe')
+// Ajuste de Fase 03: la sesión es obligatoria por defecto; esta sonda es anónima.
 @Public()
 class ProbeController {
   @Post()

@@ -26,6 +26,7 @@ describe('loadConfig', () => {
       http: { bodyLimitBytes: 1_048_576, requestTimeoutMs: 30_000 },
       rateLimit: { ttlMs: 60_000, max: 300 },
       database: { url: DATABASE_URL, poolMax: 5 },
+      // Ajuste de Fase 03: secciones nuevas de seguridad y correo.
       security: {
         csrfSecret: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as unknown,
         publicAppUrl: 'http://localhost:4200',
@@ -45,6 +46,7 @@ describe('loadConfig', () => {
       ...base,
       ALLOWED_ORIGINS: 'http://localhost:4200, http://127.0.0.1:4200',
       PORT: '8080',
+      // Ajuste de Fase 03: 'true' ya no se acepta (confiaría en cualquier X-Forwarded-For).
       TRUST_PROXY: '1',
       RATE_LIMIT_MAX: '10',
     });

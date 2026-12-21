@@ -19,6 +19,7 @@ function render(check: () => Observable<HealthResponse>): HTMLElement {
     imports: [DashboardPage],
     providers: [
       { provide: HealthService, useValue: { check } },
+      // Ajuste de Fase 03: el panel muestra la cuenta y los permisos de la sesión.
       { provide: AuthService, useValue: { user: signal(user).asReadonly() } },
     ],
   });
