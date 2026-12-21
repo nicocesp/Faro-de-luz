@@ -202,3 +202,36 @@ describe('la Fase 01 respeta el contrato v0.3', () => {
     for (const code of Object.values(ErrorCode)) expect(doc15, code).toContain(code);
   });
 });
+
+describe('Fase 02: los archivos operativos de Prisma son copias exactas del paquete BD v0.3', () => {
+  const backend = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const paquete = join(docs, '03_datos', 'paquete-bd-v0.3');
+
+  it.each([
+    'prisma/schema.prisma',
+    'prisma/seed.sql',
+    'prisma/migrations/migration_lock.toml',
+    `prisma/migrations/${migrationName}/migration.sql`,
+  ])('%s', (file) => {
+    const hash = (root: string) =>
+      createHash('sha256')
+        .update(readFileSync(join(root, file)))
+        .digest('hex');
+    expect(hash(backend)).toBe(hash(paquete));
+  });
+
+  it('backend/prisma/migrations contiene solo la migración inicial', () => {
+    const operational = readdirSync(join(backend, 'prisma', 'migrations')).sort();
+    expect(operational).toEqual([migrationName, 'migration_lock.toml'].sort());
+  });
+
+  it('Prisma CLI y cliente fijados en 7.10.1, la versión validada en el paquete', () => {
+    const pkg = JSON.parse(readFileSync(join(backend, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    expect(pkg.devDependencies['prisma']).toBe('7.10.1');
+    expect(pkg.dependencies['@prisma/client']).toBe('7.10.1');
+    expect(pkg.dependencies['@prisma/adapter-pg']).toBe('7.10.1');
+  });
+});
