@@ -52,6 +52,7 @@ Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lo
 | Prettier                                                 | 3.10.3                                              |
 | PostgreSQL (imagen Docker)                               | 17.12-alpine                                        |
 | Prisma (referencia para la Fase 02)                      | 7.10.1                                              |
+| yaml (lectura del contrato en pruebas de backend)        | 2.9.1                                               |
 
 ## Estructura del repositorio
 
@@ -75,6 +76,8 @@ faro-de-luz/
 │       ├── app.routes.ts          Rutas del navegador
 │       └── app.routes.server.ts   Modo de renderizado por ruta (SSR / CSR)
 ├── docs/                    Documentación de ingeniería (ver docs/README.md)
+│   ├── vigente/             Versiones de referencia (Adenda v0.3, OpenAPI v0.3, BD v0.3…)
+│   └── historico/           Versiones anteriores, obsoletas para implementar
 ├── scripts/                 check-ports.mjs, verify.mjs
 ├── .github/workflows/ci.yml Integración continua
 ├── docker-compose.yml       PostgreSQL 17 para desarrollo
@@ -89,16 +92,16 @@ cuando tengan contenido real (despliegue en Render; primer componente reutilizab
 Siguiendo DOC-15, el backend crecerá por agrupaciones funcionales, no una tabla por
 módulo. Solo `health` existe hoy.
 
-| Módulo                           | Alcance                                                                     | Fase        |
-| -------------------------------- | --------------------------------------------------------------------------- | ----------- |
-| `health`                         | Estado mínimo del servicio                                                  | 01 ✔        |
-| `auth`, `users`, `authorization` | Sesión, colaboradores, roles OWNER/ADMIN/EDITOR y 27 permisos               | 03          |
-| `content`                        | Núcleo editorial `/cms/content`: noticias, eventos, prédicas, páginas, tema | posteriores |
-| `services`                       | Cultos habituales, especiales y excepciones                                 | posteriores |
-| `media`                          | Biblioteca de imágenes y almacenamiento                                     | posteriores |
-| `youtube`                        | Canales oficiales y comprobación oEmbed                                     | posteriores |
-| `audit`                          | Registro de auditoría                                                       | posteriores |
-| `public`                         | Lectura pública para el portal                                              | posteriores |
+| Módulo                           | Alcance                                                                        | Fase        |
+| -------------------------------- | ------------------------------------------------------------------------------ | ----------- |
+| `health`                         | Estado mínimo del servicio                                                     | 01 ✔        |
+| `auth`, `users`, `authorization` | Sesión, colaboradores, roles OWNER/ADMIN/EDITOR, 27 permisos y 45 asignaciones | 03          |
+| `content`                        | Núcleo editorial `/cms/content`: noticias, eventos, prédicas, páginas, tema    | posteriores |
+| `services`                       | Cultos habituales, especiales y excepciones                                    | posteriores |
+| `media`                          | Biblioteca de imágenes y almacenamiento                                        | posteriores |
+| `youtube`                        | Canales oficiales y comprobación oEmbed                                        | posteriores |
+| `audit`                          | Registro de auditoría                                                          | posteriores |
+| `public`                         | Lectura pública para el portal                                                 | posteriores |
 
 ## Requisitos
 
@@ -165,18 +168,19 @@ la Fase 02. Para borrar los datos locales: `docker compose down -v`.
 
 ## Pruebas y validación
 
-| Comando                   | Dónde    | Qué hace                                                                               |
-| ------------------------- | -------- | -------------------------------------------------------------------------------------- |
-| `npm test`                | backend  | Pruebas unitarias (Vitest)                                                             |
-| `npm run test:e2e`        | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                     |
-| `npm run test:smoke`      | backend  | Arranque compilado con y sin `.env` (tras el build)                                    |
-| `npm test`                | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                             |
-| `npm run test:http`       | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build) |
-| `npm run lint`            | ambos    | ESLint                                                                                 |
-| `npm run typecheck`       | ambos    | Comprobación de tipos de TypeScript                                                    |
-| `npm run format:check`    | ambos    | Prettier                                                                               |
-| `npm run verify`          | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                    |
-| `node scripts/verify.mjs` | raíz     | Backend, frontend y validación de Docker Compose                                       |
+| Comando                   | Dónde    | Qué hace                                                                                      |
+| ------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `npm test`                | backend  | Pruebas unitarias (Vitest)                                                                    |
+| `npm run test:e2e`        | backend  | Pruebas e2e sobre la app real con Fastify `inject`                                            |
+| `npm run test:contract`   | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01 |
+| `npm run test:smoke`      | backend  | Arranque compilado con y sin `.env` (tras el build)                                           |
+| `npm test`                | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                    |
+| `npm run test:http`       | frontend | Pruebas HTTP del servidor SSR compilado: SSR, CSR, 404 y Cache-Control (tras el build)        |
+| `npm run lint`            | ambos    | ESLint                                                                                        |
+| `npm run typecheck`       | ambos    | Comprobación de tipos de TypeScript                                                           |
+| `npm run format:check`    | ambos    | Prettier                                                                                      |
+| `npm run verify`          | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                           |
+| `node scripts/verify.mjs` | raíz     | Backend, frontend y validación de Docker Compose                                              |
 
 ## Compilación
 
@@ -208,7 +212,8 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
   español (`feat:`, `fix:`, `chore:`, `docs:`, `test:`).
 - **Código**: TypeScript estricto, sin `any`, ESLint y Prettier sin errores.
   EditorConfig define codificación UTF-8, LF y sangría de 2 espacios.
-- **API**: el contrato OpenAPI de `docs/api/` es la fuente de verdad. Errores con
+- **API**: el contrato `docs/vigente/05_api/Faro_de_Luz_OpenAPI_v0.3.yaml` es la fuente
+  de verdad, junto con la Adenda de coherencia v0.3, que prevalece. Errores con
   el formato `{status, code, message, requestId, fieldErrors?}` y códigos del
   catálogo de DOC-15 §7.
 - **Diseño**: aplicar SOLID y patrones solo cuando resuelven un problema real; no
@@ -243,11 +248,10 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
 
 ## Pendiente
 
-- **Documentación**: incorporar las versiones vigentes (adenda de coherencia v0.3,
-  DOC-15/OpenAPI v0.3, MER físico v0.3, entre otras) y revisar las diferencias
-  señaladas en `docs/README.md`.
-- **Fase 02**: Prisma 7.10.1, migración institucional, seed de permisos y
-  `DATABASE_URL`.
+- **Confirmaciones del pastor**: alcance de ADMIN, canales reales de YouTube y
+  política de revisión (ver `docs/README.md`).
+- **Fase 02**: Prisma 7.10.1, migración institucional y seed v0.4 de
+  `docs/vigente/03_datos/paquete-bd-v0.3/`, y `DATABASE_URL`.
 - **Fase 03**: autenticación (sesión opaca, CSRF, Argon2id), usuarios, roles y permisos.
 - **Fases posteriores**: contenido editorial, cultos, multimedia, YouTube, Resend,
   auditoría, portal real, diseño visual, Swagger generado desde NestJS y

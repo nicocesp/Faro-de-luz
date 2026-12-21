@@ -20,8 +20,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
-    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build && npm run test:smoke",
-    "test:smoke": "node --test test-smoke/start-prod.test.mjs"
+    "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run test:contract && npm run build && npm run test:smoke",
+    "test:smoke": "node --test test-smoke/start-prod.test.mjs",
+    "test:contract": "vitest run --config vitest.config.contract.ts"
   },
   "dependencies": {
     "@fastify/helmet": "13.2.1",
@@ -49,7 +50,8 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0",
     "vite": "8.4.4",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
   },
   "type": "module",
   "overrides": {
