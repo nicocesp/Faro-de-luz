@@ -26,6 +26,16 @@ describe('loadConfig', () => {
       http: { bodyLimitBytes: 1_048_576, requestTimeoutMs: 30_000 },
       rateLimit: { ttlMs: 60_000, max: 300 },
       database: { url: DATABASE_URL, poolMax: 5 },
+      security: {
+        csrfSecret: expect.stringMatching(/^[A-Za-z0-9_-]{43}$/) as unknown,
+        publicAppUrl: 'http://localhost:4200',
+        authRateLimit: { max: 5, windowMs: 900_000, maxEntries: 10_000 },
+      },
+      mail: {
+        transport: 'file',
+        directory: '.mail-outbox',
+        from: 'Faro de Luz <no-responder@localhost.invalid>',
+      },
     });
     expect(Object.isFrozen(config)).toBe(true);
   });
@@ -35,11 +45,11 @@ describe('loadConfig', () => {
       ...base,
       ALLOWED_ORIGINS: 'http://localhost:4200, http://127.0.0.1:4200',
       PORT: '8080',
-      TRUST_PROXY: 'true',
+      TRUST_PROXY: '1',
       RATE_LIMIT_MAX: '10',
     });
     expect(config.port).toBe(8080);
-    expect(config.trustProxy).toBe(true);
+    expect(config.trustProxy).toBe(1);
     expect(config.rateLimit.max).toBe(10);
     expect(config.allowedOrigins).toEqual(['http://localhost:4200', 'http://127.0.0.1:4200']);
   });
@@ -79,14 +89,97 @@ describe('loadConfig', () => {
     expect(issues.some((issue) => issue.startsWith(variable))).toBe(true);
   });
 
+  // Ajuste de Fase 03: producción exige además los secretos y el correo real,
+  // así que la configuración de producción completa se define aquí una vez.
+  const production = {
+    ...base,
+    NODE_ENV: 'production',
+    ALLOWED_ORIGINS: 'https://farodeluz.example',
+    PUBLIC_APP_URL: 'https://farodeluz.example',
+    CSRF_SECRET: 'x'.repeat(48),
+    MAIL_TRANSPORT: 'resend',
+    MAIL_FROM: 'Faro de Luz <no-responder@farodeluz.example>',
+    RESEND_API_KEY: 're_prueba_no_real_123',
+  };
+
   it('en producción solo admite orígenes https', () => {
-    expect(issuesOf({ ...base, NODE_ENV: 'production' })).toEqual([
-      expect.stringContaining('https'),
-    ]);
     expect(
-      loadConfig({ ...base, NODE_ENV: 'production', ALLOWED_ORIGINS: 'https://farodeluz.example' })
-        .allowedOrigins,
-    ).toEqual(['https://farodeluz.example']);
+      issuesOf({
+        ...production,
+        ALLOWED_ORIGINS: 'http://localhost:4200,https://farodeluz.example',
+      }),
+    ).toEqual([expect.stringContaining('https')]);
+    expect(loadConfig(production).allowedOrigins).toEqual(['https://farodeluz.example']);
+  });
+
+  it('en producción exige CSRF_SECRET, PUBLIC_APP_URL https y correo Resend', () => {
+    const issues = issuesOf({
+      ...base,
+      NODE_ENV: 'production',
+      ALLOWED_ORIGINS: 'https://farodeluz.example',
+    });
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('CSRF_SECRET'),
+        expect.stringContaining('PUBLIC_APP_URL'),
+        expect.stringContaining('MAIL_TRANSPORT'),
+      ]),
+    );
+    const config = loadConfig(production);
+    expect(config.security.csrfSecret).toBe('x'.repeat(48));
+    expect(config.mail).toEqual({
+      transport: 'resend',
+      from: 'Faro de Luz <no-responder@farodeluz.example>',
+      resendApiKey: 're_prueba_no_real_123',
+      timeoutMs: 10_000,
+    });
+  });
+
+  it.each([
+    ['true (confiaría en cualquier X-Forwarded-For)', 'true'],
+    ['saltos fuera de rango', '0'],
+    ['lista con valores que no son IP', '10.0.0.1, proxy.local'],
+  ])('rechaza TRUST_PROXY %s', (_case, value) => {
+    expect(issuesOf({ ...base, TRUST_PROXY: value })).toEqual([
+      expect.stringContaining('TRUST_PROXY'),
+    ]);
+  });
+
+  it('acepta TRUST_PROXY como lista de IP/CIDR de proxies', () => {
+    expect(loadConfig({ ...base, TRUST_PROXY: '10.0.0.0/8, 127.0.0.1' }).trustProxy).toEqual([
+      '10.0.0.0/8',
+      '127.0.0.1',
+    ]);
+  });
+
+  it.each([
+    ['CSRF_SECRET corto', { CSRF_SECRET: 'corto' }, 'CSRF_SECRET'],
+    [
+      'PUBLIC_APP_URL fuera de ALLOWED_ORIGINS',
+      { PUBLIC_APP_URL: 'http://otro.example' },
+      'PUBLIC_APP_URL',
+    ],
+    ['Resend sin clave', { MAIL_TRANSPORT: 'resend', MAIL_FROM: 'a@b.co' }, 'RESEND_API_KEY'],
+    [
+      'clave de Resend mal formada',
+      { MAIL_TRANSPORT: 'resend', MAIL_FROM: 'a@b.co', RESEND_API_KEY: 'sk_x' },
+      'RESEND_API_KEY',
+    ],
+  ])('rechaza %s', (_case, override, variable) => {
+    expect(issuesOf({ ...base, ...override }).some((issue) => issue.startsWith(variable))).toBe(
+      true,
+    );
+  });
+
+  it('no revela CSRF_SECRET ni RESEND_API_KEY en los mensajes', () => {
+    const issues = issuesOf({
+      ...base,
+      CSRF_SECRET: 'secreto corto con espacios',
+      MAIL_TRANSPORT: 'resend',
+      MAIL_FROM: 'a@b.co',
+      RESEND_API_KEY: 'clave-real-filtrada',
+    });
+    expect(issues.join(' ')).not.toMatch(/secreto corto|clave-real-filtrada/);
   });
 
   it('no incluye los valores recibidos en los mensajes de error', () => {

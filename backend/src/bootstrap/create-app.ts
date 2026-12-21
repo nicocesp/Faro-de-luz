@@ -10,6 +10,18 @@ import { PinoLoggerAdapter } from '../common/logging/pino-logger.adapter.js';
 import type { AppConfig } from '../config/app-config.js';
 import { API_PREFIX } from './api-prefix.js';
 
+/**
+ * N saltos ⇒ función equivalente a la semántica numérica de proxy-addr (se
+ * confía en los N proxies más cercanos); lista ⇒ solo esas direcciones.
+ */
+export function toFastifyTrustProxy(
+  value: AppConfig['trustProxy'],
+): false | string[] | ((address: string, hop: number) => boolean) {
+  if (value === false) return false;
+  if (typeof value === 'number') return (_address, hop) => hop < value;
+  return [...value];
+}
+
 /** Adaptador Fastify con límites, registro estructurado e identificador de solicitud. */
 export function createFastifyAdapter(config: AppConfig): FastifyAdapter {
   return new FastifyAdapter({
@@ -22,7 +34,8 @@ export function createFastifyAdapter(config: AppConfig): FastifyAdapter {
     },
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     genReqId: generateRequestId,
-    trustProxy: config.trustProxy,
+    // Nunca `true`: solo saltos contados o IP de proxies conocidas (ver env.schema.ts).
+    trustProxy: toFastifyTrustProxy(config.trustProxy),
     bodyLimit: config.http.bodyLimitBytes,
     requestTimeout: config.http.requestTimeoutMs,
     return503OnClosing: true,
@@ -47,6 +60,12 @@ export async function configureApp(app: NestFastifyApplication): Promise<NestFas
   fastify.addHook('onRequest', (request, reply, done) => {
     void reply.header(REQUEST_ID_HEADER, request.id);
     done();
+  });
+  // DOC-15 §2: no-store por defecto en toda la API (auth, CMS y errores). Las
+  // futuras imágenes públicas fijarán su propia política de caché.
+  fastify.addHook('onSend', (_request, reply, payload, done) => {
+    if (!reply.hasHeader('cache-control')) void reply.header('Cache-Control', 'no-store');
+    done(null, payload);
   });
 
   app.setGlobalPrefix(API_PREFIX);

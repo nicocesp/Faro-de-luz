@@ -1,14 +1,20 @@
 import { HttpException } from '@nestjs/common';
 
-/** Códigos del catálogo de errores de DOC-15 §7 que la Fase 01 ya emite. */
+/** Códigos del catálogo de errores de DOC-15 §7 emitidos hasta la Fase 03. */
 export const ErrorCode = {
   INVALID_REQUEST: 'INVALID_REQUEST',
   UNAUTHENTICATED: 'UNAUTHENTICATED',
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   FORBIDDEN: 'FORBIDDEN',
   CSRF_INVALID: 'CSRF_INVALID',
   NOT_FOUND: 'NOT_FOUND',
+  INVALID_TRANSITION: 'INVALID_TRANSITION',
+  PROTECTED_RESOURCE: 'PROTECTED_RESOURCE',
+  DUPLICATE_EMAIL: 'DUPLICATE_EMAIL',
   PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
   UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  INVALID_TOKEN: 'INVALID_TOKEN',
   RATE_LIMITED: 'RATE_LIMITED',
   EXTERNAL_SERVICE_UNAVAILABLE: 'EXTERNAL_SERVICE_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
@@ -44,5 +50,10 @@ export class ApiException extends HttpException {
     readonly fieldErrors?: readonly FieldError[],
   ) {
     super(message, status);
+  }
+
+  /** Segundos de espera para 429 (cabecera Retry-After); solo en límites propios. */
+  get retryAfterSeconds(): number | undefined {
+    return undefined;
   }
 }

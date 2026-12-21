@@ -34,6 +34,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
       request.log.error({ err: exception }, 'Error no controlado');
     }
 
+    if (exception instanceof ApiException && exception.retryAfterSeconds !== undefined) {
+      void reply.header('Retry-After', String(exception.retryAfterSeconds));
+    }
     void reply
       .status(body.status)
       .header('Cache-Control', 'no-store')
