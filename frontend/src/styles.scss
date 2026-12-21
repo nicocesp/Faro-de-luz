@@ -41,3 +41,45 @@ main {
   outline: 3px solid currentColor;
   outline-offset: 2px;
 }
+
+// Formularios mínimos del CMS (Fase 03). Sin diseño definitivo.
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-block-end: 1rem;
+  max-width: 28rem;
+
+  input {
+    font: inherit;
+    padding: 0.5rem;
+  }
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.field-error,
+.form-error {
+  color: #a4161a;
+  margin: 0;
+}
+
+.form-error {
+  margin-block-end: 1rem;
+}
+
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.session {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 1rem;
+}

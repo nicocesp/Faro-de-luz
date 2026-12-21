@@ -1,11 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, type OnInit, signal } from '@angular/core';
 import { HealthService } from '../../../core/api/health.service';
+import { AuthService } from '../../../core/auth/auth.service';
 
 type ApiStatus = 'checking' | 'available' | 'unavailable';
 
 /**
- * Panel técnico de la Fase 01: comprueba la comunicación real con el backend
- * mediante GET /api/v1/health. Se ejecuta solo en el navegador (CSR).
+ * Panel técnico: comprueba la comunicación real con el backend (GET /api/v1/health)
+ * y muestra la cuenta y los permisos efectivos que calcula la API (Fase 03).
+ * Se ejecuta solo en el navegador (CSR). No es el diseño definitivo del CMS.
  */
 @Component({
   selector: 'app-dashboard-page',
@@ -26,10 +28,27 @@ type ApiStatus = 'checking' | 'available' | 'unavailable';
         }
       }
     </p>
+    @if (auth.user(); as user) {
+      <section aria-labelledby="cuenta-titulo">
+        <h2 id="cuenta-titulo">Tu cuenta</h2>
+        <p>{{ user.displayName }} ({{ user.email }})</p>
+        <h3>Permisos efectivos</h3>
+        <ul data-testid="permissions">
+          @for (permission of user.permissions; track permission) {
+            <li>
+              <code>{{ permission }}</code>
+            </li>
+          } @empty {
+            <li>Sin permisos asignados.</li>
+          }
+        </ul>
+      </section>
+    }
   `,
 })
 export class DashboardPage implements OnInit {
   private readonly health = inject(HealthService);
+  protected readonly auth = inject(AuthService);
   protected readonly status = signal<ApiStatus>('checking');
 
   ngOnInit(): void {

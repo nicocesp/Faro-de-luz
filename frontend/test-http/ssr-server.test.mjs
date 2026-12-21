@@ -73,6 +73,33 @@ describe('renderizado', () => {
     assert.doesNotMatch(html, /Panel de administración/);
   });
 
+  it('Fase 03: las pantallas del CMS no se renderizan en el servidor ni llevan datos privados', async () => {
+    const paths = [
+      '/cms/ingresar',
+      '/cms/recuperar',
+      '/cms/recuperar/nueva',
+      '/cms/invitacion',
+      '/cms/cuenta/contrasena',
+    ];
+    for (const path of paths) {
+      // Con una cookie de sesión cualquiera: el servidor SSR no la usa ni la refleja.
+      const response = await fetch(`${baseUrl}${path}`, {
+        headers: { cookie: '__Host-faro_session=valor-sintetico-no-valido' },
+      });
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get('cache-control'), 'no-store', path);
+      assert.equal(response.headers.get('set-cookie'), null, path);
+      const html = await response.text();
+      assert.match(html, /<app-root><\/app-root>/, path);
+      assert.doesNotMatch(
+        html,
+        /ng-state|TransferState|csrfToken|permissions|valor-sintetico/,
+        path,
+      );
+      assert.doesNotMatch(html, /Iniciar sesión|Cambiar contraseña/, path);
+    }
+  });
+
   it('una ruta inexistente responde 404 renderizado en el servidor', async () => {
     const response = await get('/no-existe');
     assert.equal(response.status, 404);
