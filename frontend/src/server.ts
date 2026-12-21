@@ -6,6 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { cacheControlFor } from './static-cache-policy';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -16,15 +17,18 @@ app.disable('x-powered-by');
 const angularApp = new AngularNodeAppEngine();
 
 /**
- * Archivos estáticos con hash en el nombre: se pueden almacenar un año.
- * El reenvío de /api/v1 al backend en producción se define con el despliegue
- * (DOC-15 §9); en desarrollo lo hace proxy.conf.mjs.
+ * Archivos estáticos con la política de caché de static-cache-policy.ts: un año
+ * solo para lo versionado por hash, revalidación para el resto y no-store para
+ * el HTML. El reenvío de /api/v1 al backend en producción se define con el
+ * despliegue (DOC-15 §9); en desarrollo lo hace proxy.conf.mjs.
  */
 app.use(
   express.static(browserDistFolder, {
-    maxAge: '1y',
     index: false,
     redirect: false,
+    setHeaders: (res, filePath) => {
+      res.setHeader('Cache-Control', cacheControlFor(filePath, browserDistFolder));
+    },
   }),
 );
 
