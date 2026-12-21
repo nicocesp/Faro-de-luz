@@ -5,6 +5,7 @@ import { ApiExceptionFilter } from './common/errors/api-exception.filter.js';
 import { OriginGuard } from './common/security/origin.guard.js';
 import type { AppConfig } from './config/app-config.js';
 import { AppConfigModule } from './config/app-config.module.js';
+import { PersistenceModule } from './infrastructure/persistence/persistence.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 
 /**
@@ -22,6 +23,7 @@ export class AppModule {
         ThrottlerModule.forRoot({
           throttlers: [{ ttl: config.rateLimit.ttlMs, limit: config.rateLimit.max }],
         }),
+        PersistenceModule,
         HealthModule,
       ],
       providers: [
