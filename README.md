@@ -213,6 +213,7 @@ por defecto el contenedor, el volumen (`faro-de-luz-postgres-data`) y la red
 | `npm test`                               | backend  | Pruebas unitarias (Vitest)                                                                                                                                                                                                                                                                                                                 |
 | `npm run test:e2e`                       | backend  | Pruebas e2e sobre la app real con Fastify `inject`, incluida la matriz de rutas frente al extracto del contrato (16 operaciones de la Fase 03 + `/health`)                                                                                                                                                                                 |
 | `npm run test:contract`                  | backend  | **Privada.** Coherencia de los documentos originales (cifras, seed y contrato de la Fase 01) y fidelidad de `test/fixtures/` a ellos                                                                                                                                                                                                       |
+| `npm run test:integration:private`       | backend  | **Privada.** Ejecuta `tests/integrity.sql` original sobre PostgreSQL. Falla si faltan los documentos                                                                                                                                                                                                                                       |
 | `npm run test:smoke`                     | backend  | Arranque compilado con y sin `.env`, y `bootstrap:owner` sin terminal (tras el build)                                                                                                                                                                                                                                                      |
 | `npm run test:integration`               | backend  | PostgreSQL real (`TEST_DATABASE_URL`): migración, catálogo físico, seed, integridad, transacciones, ciclo de vida, fechas y aislamiento; autenticación, sesiones, CSRF, colaboradores, invitaciones, recuperación, auditoría, concurrencia, alta del propietario y HTTPS local. Requiere `docker compose up` y `npm run db:test:provision` |
 | `npm test`                               | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                                                                                                                                                                                                                                                                 |
@@ -227,17 +228,16 @@ por defecto el contenedor, el volumen (`faro-de-luz-postgres-data`) y la red
 
 ### Dos niveles de validación
 
-- **Pública** (`node scripts/verify.mjs`, y la CI de GitHub): 404 comprobaciones
-  (backend 146 unitarias, 20 e2e, 5 de humo y 179 de integración; frontend 45 y 9
-  HTTP). Las expectativas que proceden de documentos internos están en
-  `backend/test/fixtures/`: un extracto técnico y sin datos personales del contrato,
-  el catálogo físico, los permisos y las pruebas SQL de integridad.
-- **Privada** (`node scripts/verify.mjs --private`): 427 comprobaciones, las 404
-  anteriores, las 19 documentales y 4 que comparan cada fixture con su original.
-  Requiere `docs/vigente/` completo.
+- **Pública** (`node scripts/verify.mjs`, y la CI de GitHub): backend y frontend
+  completos, sin documentos internos. Las expectativas que proceden de ellos están en
+  `backend/test/fixtures/` (extracto del contrato, catálogo físico y permisos) y en
+  `backend/test/integration/support/integrity-cases.ts` (restricciones esperadas).
+- **Privada** (`node scripts/verify.mjs --private`): añade las comprobaciones
+  documentales, la comparación de lo anterior con los originales y las pruebas SQL
+  de integridad originales. Requiere `docs/vigente/` completo.
 
-Los fixtures se derivan de los originales, nunca del código evaluado. Si cambia un
-original, la validación privada falla hasta actualizar el fixture.
+Las expectativas se derivan de los originales, nunca del código evaluado. Si cambia
+un original, la validación privada falla hasta actualizarlas.
 
 ## Compilación
 

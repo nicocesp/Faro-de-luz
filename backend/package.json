@@ -22,6 +22,7 @@
     "test:e2e": "vitest run --config vitest.config.e2e.ts",
     "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run test:e2e && npm run build && npm run test:smoke",
     "verify:private": "npm run test:contract && npm run verify",
+    "test:integration:private": "vitest run --config vitest.config.private.ts",
     "test:smoke": "node --test test-smoke/start-prod.test.mjs test-smoke/bootstrap-owner.test.mjs",
     "test:contract": "vitest run --config vitest.config.contract.ts",
     "postinstall": "prisma generate",

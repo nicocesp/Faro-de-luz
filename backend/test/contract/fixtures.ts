@@ -101,10 +101,8 @@ export function expectedPhysicalCatalog() {
   };
 }
 
-/** tests/integrity.sql sin las líneas de comentario. */
-export function expectedIntegritySql(): string {
-  return bd('tests', 'integrity.sql')
-    .split('\n')
-    .filter((line) => !line.trimStart().startsWith('--'))
-    .join('\n');
+/** `SQLSTATE restricción` de cada rechazo de tests/integrity.sql, ordenados. */
+export function expectedRejections(): string[] {
+  const calls = bd('tests', 'integrity.sql').matchAll(/\$x\$,'(\d{5})','([a-z_]+)'\);/g);
+  return [...calls].map((m) => `${m[1] ?? ''} ${m[2] ?? ''}`).sort();
 }

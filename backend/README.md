@@ -49,8 +49,8 @@ backend/
 | Integración          | `test/integration/*.integration-spec.ts` | `npm run test:integration` |
 | Arranque compilado   | `test-smoke/*.test.mjs`                  | `npm run test:smoke`       |
 
-`test/fixtures/` contiene lo que las pruebas públicas necesitan de los documentos
-internos (no se publican). `test/contract/` exige `docs/vigente/`, compara los
+`test/fixtures/` y `test/integration/support/integrity-cases.ts` contienen lo que las
+pruebas públicas necesitan de los documentos internos (no se publican). `test/contract/` exige `docs/vigente/`, compara los
 fixtures con los originales y forma parte de `npm run verify:private`.
 
 Las pruebas de integración borran datos: solo usan la base desechable que crea

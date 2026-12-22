@@ -20,6 +20,15 @@ const steps = [
     join(root, 'backend'),
   ],
   ['Backend: integración con PostgreSQL', 'npm run test:integration', join(root, 'backend')],
+  ...(isPrivate
+    ? [
+        [
+          'Backend: integridad original (privada)',
+          'npm run test:integration:private',
+          join(root, 'backend'),
+        ],
+      ]
+    : []),
   ['Frontend', 'npm run verify', join(root, 'frontend')],
   ['Docker Compose', 'docker compose --env-file .env.example config --quiet', root],
 ];

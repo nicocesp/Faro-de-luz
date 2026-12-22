@@ -3,10 +3,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   expectedContract,
-  expectedIntegritySql,
   expectedPermissionUse,
   expectedPhysicalCatalog,
+  expectedRejections,
 } from './fixtures.js';
+import { rejections } from '../integration/support/integrity-cases.js';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 const read = (file: string): string => readFileSync(join(dir, file), 'utf8');
@@ -27,7 +28,9 @@ describe('los fixtures públicos son fieles a los originales', () => {
     expect(json('catalogo-fisico.json')).toEqual(expectedPhysicalCatalog());
   });
 
-  it('pruebas de integridad SQL (tests/integrity.sql sin comentarios)', () => {
-    expect(read('integridad.sql')).toBe(expectedIntegritySql());
+  it('rechazos de integridad (SQLSTATE y restricción de tests/integrity.sql)', () => {
+    const published = rejections.map((r) => `${r.sqlstate} ${r.constraint}`).sort();
+    expect(expectedRejections()).toHaveLength(24);
+    expect(published).toEqual(expectedRejections());
   });
 });

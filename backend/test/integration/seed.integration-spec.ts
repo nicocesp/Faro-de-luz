@@ -127,6 +127,15 @@ describe('Seed institucional v0.4 sobre PostgreSQL real', () => {
     expect(approve.every((p) => !p.delegable)).toBe(true);
   });
 
+  it('no hay permisos obsoletos y EDITOR no publica ni aprueba', () => {
+    const codes = first.permissions.map((p) => p.code);
+    const obsolete = ['institutional', 'theme', 'profile', 'pages'].map((m) => `${m}.archive`);
+    expect(
+      codes.filter((c) => obsolete.includes(c) || /publish_(direct|approved)$/.test(c)),
+    ).toEqual([]);
+    expect(first.grants['EDITOR']?.filter((c) => /\.(publish|approve)$/.test(c))).toEqual([]);
+  });
+
   it('las capacidades de EDITOR son delegables y ADMIN las posee', () => {
     const delegable = new Map(first.permissions.map((p) => [p.code, p.delegable]));
     for (const code of EDITOR) {
@@ -170,21 +179,5 @@ describe('Seed institucional v0.4 sobre PostgreSQL real', () => {
       if (previous === undefined) delete process.env['NODE_ENV'];
       else process.env['NODE_ENV'] = previous;
     }
-  });
-});
-
-describe('Pruebas de integridad originales (tests/integrity.sql) sobre PostgreSQL real', () => {
-  it('24 rechazos esperados, fixtures positivos y ROLLBACK sin dejar datos', async () => {
-    const sql = readFixture('integridad.sql');
-    const rejections = sql.match(/pg_temp\.expect_error\(/g)?.length ?? 0;
-    // Una aparición es la definición de la función auxiliar.
-    expect(rejections - 1).toBe(24);
-    await withPg(target, async (c) => {
-      await c.query(sql);
-      const users = (await c.query('SELECT count(*)::int AS n FROM users')).rows[0] as {
-        n: number;
-      };
-      expect(users.n).toBe(0);
-    });
   });
 });
