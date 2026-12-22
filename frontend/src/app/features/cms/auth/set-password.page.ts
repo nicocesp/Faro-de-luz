@@ -7,8 +7,8 @@ import {
   matchingPasswords,
   NEW_PASSWORD,
   passwordLength,
-} from '../../../core/auth/forms';
-import { takeFragmentToken } from '../../../core/auth/fragment-token';
+} from '../../../shared/forms/validators';
+import { takeFragmentToken } from './fragment-token';
 
 export type SetPasswordMode = 'recovery' | 'invitation';
 

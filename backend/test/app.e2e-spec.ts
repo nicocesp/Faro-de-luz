@@ -5,7 +5,7 @@ import { IsString } from 'class-validator';
 import { AppModule } from '../src/app.module.js';
 import { createApp } from '../src/bootstrap/create-app.js';
 import { loadConfig } from '../src/config/app-config.js';
-import { Public } from '../src/modules/auth/auth.decorators.js';
+import { Public } from '../src/modules/authorization/auth.decorators.js';
 
 const ORIGIN = 'http://localhost:4200';
 const config = loadConfig({

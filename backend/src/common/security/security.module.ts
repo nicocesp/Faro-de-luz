@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { AccessTokenService } from './access-token.service.js';
+import { AccessTokenService } from '../../modules/access-tokens/access-token.service.js';
 import { AttemptLimiter, LIMITER_CLOCK } from './attempt-limiter.js';
 import { Argon2PasswordHasher, PasswordHasher } from './password-hasher.js';
 

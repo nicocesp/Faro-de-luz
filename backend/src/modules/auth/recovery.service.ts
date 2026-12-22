@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { PrismaClient } from '../../../generated/prisma/client.js';
 import { ApiException, ErrorCode } from '../../common/errors/api-error.js';
-import { AccessTokenService } from '../../common/security/access-token.service.js';
+import { AccessTokenService } from '../access-tokens/access-token.service.js';
 import { AttemptLimiter } from '../../common/security/attempt-limiter.js';
 import { PasswordHasher } from '../../common/security/password-hasher.js';
 import { sha256Hex } from '../../common/security/secret-token.js';

@@ -6,7 +6,7 @@ import { PasswordHasher } from '../../common/security/password-hasher.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
 import { AccessRepository } from '../authorization/access-repository.js';
 import { revalidateActor } from '../authorization/actor-revalidation.js';
-import type { AuthContext } from './auth-context.js';
+import type { AuthContext } from '../authorization/auth-context.js';
 
 function rejected(field: string, message: string): ApiException {
   return new ApiException(422, ErrorCode.VALIDATION_FAILED, message, [

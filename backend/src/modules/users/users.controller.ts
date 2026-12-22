@@ -10,8 +10,8 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { CurrentAuth, RequirePermissions } from '../auth/auth.decorators.js';
-import type { AuthContext } from '../auth/auth-context.js';
+import { CurrentAuth, RequirePermissions } from '../authorization/auth.decorators.js';
+import type { AuthContext } from '../authorization/auth-context.js';
 import { USERS_MANAGE } from '../authorization/access-policy.js';
 import { InvitationService } from './invitation.service.js';
 import { UserAccessService } from './user-access.service.js';

@@ -8,7 +8,7 @@ import {
   EMAIL_VALIDATORS,
   LOGIN_PASSWORD,
   passwordLength,
-} from '../../../core/auth/forms';
+} from '../../../shared/forms/validators';
 
 /** Ingreso al CMS (POST /auth/login). Sin registro público: las cuentas llegan por invitación. */
 @Component({

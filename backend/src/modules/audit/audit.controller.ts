@@ -12,7 +12,7 @@ import {
   Min,
 } from 'class-validator';
 import { PrismaClient, type Prisma } from '../../../generated/prisma/client.js';
-import { RequirePermissions } from '../auth/auth.decorators.js';
+import { RequirePermissions } from '../authorization/auth.decorators.js';
 
 /** RFC 3339 con zona explícita (Z u offset), como exige el contrato. */
 const RFC3339_WITH_ZONE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,9})?(Z|[+-]\d{2}:\d{2})$/;

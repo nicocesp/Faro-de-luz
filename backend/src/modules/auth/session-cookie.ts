@@ -1,4 +1,4 @@
-import { SESSION_TTL_MS } from './auth-context.js';
+import { SESSION_TTL_MS } from '../authorization/auth-context.js';
 
 /**
  * Cookie de sesión del contrato: prefijo __Host- (obliga a Secure, Path=/ y sin

@@ -4,8 +4,8 @@ import { AttemptLimiter } from '../../common/security/attempt-limiter.js';
 import { sortedPermissions } from '../authorization/effective-permissions.js';
 import { AccessRepository } from '../authorization/access-repository.js';
 import { InvitationService } from '../users/invitation.service.js';
-import type { AuthContext } from './auth-context.js';
-import { CurrentAuth, Public } from './auth.decorators.js';
+import type { AuthContext } from '../authorization/auth-context.js';
+import { CurrentAuth, Public } from '../authorization/auth.decorators.js';
 import {
   ChangePasswordDto,
   EmailDto,

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
 import { ApiException, ErrorCode } from '../../common/errors/api-error.js';
-import { AccessTokenService } from '../../common/security/access-token.service.js';
+import { AccessTokenService } from '../access-tokens/access-token.service.js';
 import { PasswordHasher } from '../../common/security/password-hasher.js';
 import { sha256Hex as tokenHashOf } from '../../common/security/secret-token.js';
 import { APP_CONFIG, type AppConfig } from '../../config/app-config.js';
@@ -10,7 +10,7 @@ import { invitationMail, tokenLink } from '../../infrastructure/mail/templates.j
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
 import { AccessPolicy, USERS_MANAGE } from '../authorization/access-policy.js';
 import { AccessRepository } from '../authorization/access-repository.js';
-import type { AuthContext } from '../auth/auth-context.js';
+import type { AuthContext } from '../authorization/auth-context.js';
 import { revalidateActor } from '../authorization/actor-revalidation.js';
 import { accessDetails, toDetail } from './user-view.js';
 import type { InviteDto, UserDetail } from './users.dto.js';

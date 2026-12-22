@@ -8,7 +8,7 @@ import {
   matchingPasswords,
   NEW_PASSWORD,
   passwordLength,
-} from '../../../core/auth/forms';
+} from '../../../shared/forms/validators';
 
 /** Cambio de contraseña (POST /auth/password). La API cierra todas las sesiones de la cuenta. */
 @Component({

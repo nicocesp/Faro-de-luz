@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AccessTokenKind } from '../../../generated/prisma/client.js';
 import type { Db, Tx } from '../../infrastructure/persistence/db.js';
-import { generateSecretToken, sha256Hex } from './secret-token.js';
+import { generateSecretToken, sha256Hex } from '../../common/security/secret-token.js';
 
 /** Vigencias aprobadas: invitación 48 h, recuperación 30 min (DOC-15 §4). */
 export const ACCESS_TOKEN_TTL_MS: Readonly<Record<AccessTokenKind, number>> = {

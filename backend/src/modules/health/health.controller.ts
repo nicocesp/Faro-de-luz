@@ -1,6 +1,6 @@
 import { Controller, Get, Header } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import { Public } from '../auth/auth.decorators.js';
+import { Public } from '../authorization/auth.decorators.js';
 
 export interface HealthResponse {
   readonly status: 'ok';

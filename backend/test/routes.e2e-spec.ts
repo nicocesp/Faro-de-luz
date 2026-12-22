@@ -13,7 +13,7 @@ import {
   IS_PUBLIC,
   type PermissionRequirement,
   REQUIRED_PERMISSIONS,
-} from '../src/modules/auth/auth.decorators.js';
+} from '../src/modules/authorization/auth.decorators.js';
 import { AuthController } from '../src/modules/auth/auth.controller.js';
 import { HealthController } from '../src/modules/health/health.controller.js';
 import { UsersController } from '../src/modules/users/users.controller.js';

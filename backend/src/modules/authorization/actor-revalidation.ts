@@ -1,6 +1,6 @@
 import { ApiException, ErrorCode } from '../../common/errors/api-error.js';
 import type { Tx } from '../../infrastructure/persistence/db.js';
-import type { AuthContext } from '../auth/auth-context.js';
+import type { AuthContext } from './auth-context.js';
 import type { AccessRepository, UserAccess } from './access-repository.js';
 import { forbidden } from './access-policy.js';
 

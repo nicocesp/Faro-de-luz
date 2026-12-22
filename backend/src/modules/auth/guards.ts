@@ -3,7 +3,11 @@ import { Reflector } from '@nestjs/core';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { ApiException, ErrorCode } from '../../common/errors/api-error.js';
 import { CsrfService } from './csrf.service.js';
-import { IS_PUBLIC, type PermissionRequirement, REQUIRED_PERMISSIONS } from './auth.decorators.js';
+import {
+  IS_PUBLIC,
+  type PermissionRequirement,
+  REQUIRED_PERMISSIONS,
+} from '../authorization/auth.decorators.js';
 import { clearedSessionCookie, readSessionToken } from './session-cookie.js';
 import { SessionService } from './session.service.js';
 
