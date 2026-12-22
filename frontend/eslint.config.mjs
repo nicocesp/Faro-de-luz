@@ -34,6 +34,28 @@ export default tseslint.config(
       ],
     },
   },
+  // Reglas de dependencia entre capas (ver docs/arquitectura/). Sin dependencias nuevas:
+  // usa la regla no-restricted-imports de ESLint.
+  ...[
+    ['src/app/core/**/*.ts', ['features', 'layouts', 'shared']],
+    ['src/app/shared/**/*.ts', ['core', 'features', 'layouts']],
+    ['src/app/layouts/**/*.ts', ['features']],
+    ['src/app/features/public/**/*.ts', ['cms']],
+    ['src/app/features/cms/**/*.ts', ['public']],
+  ].map(([files, forbidden]) => ({
+    files: [files],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: forbidden.map((dir) => ({
+            regex: `^\\.{1,2}/(.*/)?${dir}/`,
+            message: `Esta capa no puede depender de ${dir}/.`,
+          })),
+        },
+      ],
+    },
+  })),
   {
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],

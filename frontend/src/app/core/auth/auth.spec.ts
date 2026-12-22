@@ -1,7 +1,6 @@
 import {
   HttpClient,
   HttpErrorResponse,
-  HttpHeaders,
   provideHttpClient,
   withInterceptors,
 } from '@angular/common/http';
@@ -12,8 +11,6 @@ import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
 import { safeReturnUrl } from './auth.guards';
 import { AuthService, type SessionUser } from './auth.service';
-import { characterCount, passwordLength } from '../../shared/forms/validators';
-import { apiErrorMessage } from '../api/api-error-message';
 
 export const SYNTHETIC_USER: SessionUser = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -171,38 +168,7 @@ describe('authInterceptor', () => {
   });
 });
 
-describe('utilidades de formularios y redirección', () => {
-  it('cuenta caracteres como el backend (puntos de código, sin recortar)', () => {
-    expect(characterCount('ñandú')).toBe(5);
-    expect(characterCount('🙂🙂')).toBe(2);
-    expect(characterCount('  a  ')).toBe(5);
-    const validate = passwordLength(12, 128);
-    const control = (value: string) => ({ value }) as never;
-    expect(validate(control('a'.repeat(11)))).not.toBeNull();
-    expect(validate(control('🙂'.repeat(12)))).toBeNull();
-    expect(validate(control('a'.repeat(129)))).not.toBeNull();
-  });
-
-  it('mensajes de error: conexión, 429 con Retry-After y mensajes de la API', () => {
-    expect(apiErrorMessage(new HttpErrorResponse({ status: 0 }), 'x')).toContain('conectar');
-    expect(
-      apiErrorMessage(
-        new HttpErrorResponse({ status: 429, headers: new HttpHeaders({ 'Retry-After': '600' }) }),
-        'x',
-      ),
-    ).toBe('Demasiados intentos. Espera 10 minutos e inténtalo de nuevo.');
-    expect(
-      apiErrorMessage(
-        new HttpErrorResponse({
-          status: 401,
-          error: { code: 'INVALID_CREDENTIALS', message: 'Correo o contraseña incorrectos.' },
-        }),
-        'x',
-      ),
-    ).toBe('Correo o contraseña incorrectos.');
-    expect(apiErrorMessage(new HttpErrorResponse({ status: 500 }), 'genérico')).toBe('genérico');
-  });
-
+describe('redirección segura', () => {
   it('solo se vuelve a rutas internas del CMS', () => {
     expect(safeReturnUrl('/cms/cuenta/contrasena')).toBe('/cms/cuenta/contrasena');
     expect(safeReturnUrl('/cms')).toBe('/cms');

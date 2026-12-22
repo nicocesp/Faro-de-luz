@@ -23,6 +23,31 @@ export default tseslint.config(
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
     },
   },
+  // Reglas de dependencia entre capas (ver docs/arquitectura/). Sin dependencias nuevas:
+  // usa la regla no-restricted-imports de ESLint.
+  ...[
+    ['src/common/**/*.ts', ['modules', 'infrastructure', 'bootstrap', 'cli']],
+    ['src/config/**/*.ts', ['modules', 'infrastructure', 'bootstrap', 'cli']],
+    ['src/infrastructure/**/*.ts', ['modules', 'bootstrap', 'cli']],
+    ['src/modules/audit/**/*.ts', ['auth', 'users', 'access-tokens']],
+    ['src/modules/authorization/**/*.ts', ['auth', 'users', 'audit', 'access-tokens', 'health']],
+    ['src/modules/access-tokens/**/*.ts', ['auth', 'users', 'audit', 'authorization', 'health']],
+    ['src/modules/users/**/*.ts', ['auth', 'health']],
+    ['src/modules/health/**/*.ts', ['auth', 'users', 'audit', 'access-tokens']],
+  ].map(([files, forbidden]) => ({
+    files: [files],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: forbidden.map((dir) => ({
+            regex: `^\\.{1,2}/(.*/)?${dir}/`,
+            message: `Esta capa no puede depender de ${dir}/.`,
+          })),
+        },
+      ],
+    },
+  })),
   {
     // Pruebas de humo en JavaScript (Node puro): reglas sin información de tipos.
     files: ['**/*.mjs'],
