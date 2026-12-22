@@ -8,8 +8,8 @@ por WARCES. Tiene dos partes:
 - **CMS propio**: panel para que el equipo de la iglesia publique y apruebe contenido
   sin tocar código ni hacer nuevos despliegues.
 
-> **Estado: Fase 03 — Autenticación, sesiones y accesos (en auditoría).** Fases 01
-> y 02 aprobadas. El CMS tiene ingreso, sesiones, CSRF, permisos efectivos,
+> **Estado: Fase 04A — organización interna (en auditoría).** Fases 01, 02 y 03
+> aprobadas. El CMS tiene ingreso, sesiones, CSRF, permisos efectivos,
 > colaboradores por invitación, recuperación de acceso, auditoría y alta local del
 > propietario. Todavía no hay módulos editoriales (ver [Pendiente](#pendiente)).
 
@@ -63,42 +63,21 @@ Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lo
 
 ```
 faro-de-luz/
-├── backend/                 API NestJS + Fastify
-│   ├── src/
-│   │   ├── main.ts          Arranque: valida configuración, crea la app y escucha
-│   │   ├── app.module.ts    Módulo raíz y guards/filtros globales
-│   │   ├── bootstrap/       Creación de la app, prefijo /api/v1, apagado ordenado
-│   │   ├── config/          Esquema de variables de entorno y configuración inyectable
-│   │   ├── common/          errors/ http/ logging/ security/ temporal/ (transversal)
-│   │   ├── cli/             Comando local bootstrap:owner
-│   │   ├── infrastructure/  persistence/ (PrismaClient) y mail/ (Resend y buzón local)
-│   │   └── modules/         health, auth, authorization, users, audit
-│   ├── prisma/              schema, migración inicial y seed (copias del paquete BD v0.3)
-│   ├── prisma.config.ts     Configuración de Prisma CLI
-│   ├── scripts/db-seed.mjs  Ejecuta el seed
-│   ├── generated/prisma/    Cliente generado (no se versiona)
-│   └── test/                e2e, contrato e integración con PostgreSQL
-├── frontend/                Angular (portal SSR + CMS CSR)
-│   └── src/app/
-│       ├── core/api/        Cliente HTTP (URL base, servicio de salud)
-│       ├── core/auth/       Sesión en memoria, interceptor CSRF, guards, formularios
-│       ├── layouts/         Estructura del portal y del CMS
-│       ├── features/public/ Páginas del portal (SSR)
-│       ├── features/cms/    Páginas del CMS (CSR, carga diferida)
-│       ├── app.routes.ts          Rutas del navegador
-│       └── app.routes.server.ts   Modo de renderizado por ruta (SSR / CSR)
-├── docs/                    Documentación de ingeniería (ver docs/README.md)
-│   ├── vigente/             Versiones de referencia (Adenda v0.3, OpenAPI v0.3, BD v0.3…)
-│   ├── operacion/           Persistencia, autenticación y propietario inicial
-│   └── historico/           Versiones anteriores, obsoletas para implementar
-├── scripts/                 check-ports.mjs, verify.mjs
-├── .github/workflows/ci.yml Integración continua
-├── docker-compose.yml       PostgreSQL 17 para desarrollo
-└── .env.example             Variables de Docker Compose
+├── backend/            API NestJS + Fastify (ver backend/README.md)
+├── frontend/           Angular: portal SSR y CMS CSR (ver frontend/README.md)
+├── docs/
+│   ├── arquitectura/   Reglas de dependencia, convenciones y decisiones
+│   ├── operacion/      Persistencia, autenticación y propietario inicial
+│   ├── vigente/        Documentos de referencia aprobados (no se editan)
+│   └── historico/      Versiones anteriores, no usar para implementar
+├── scripts/            Comprobación de puertos y de Compose, y validación completa
+├── entregables/        ZIP, bundles, SHA256SUMS y evidencias por fase (fuera de Git)
+├── .github/            Integración continua
+├── docker-compose.yml  PostgreSQL 17 para desarrollo
+└── .env.example        Variables de Docker Compose
 ```
 
-No hay carpeta `frontend/src/app/shared/` todavía: se creará con el primer componente
-reutilizable. Detalle de la persistencia: [docs/operacion/persistencia.md](docs/operacion/persistencia.md).
+Detalle de la persistencia: [docs/operacion/persistencia.md](docs/operacion/persistencia.md).
 
 ### Módulos previstos del backend
 
@@ -325,7 +304,7 @@ Caché del servidor SSR (`frontend/src/static-cache-policy.ts`):
 
 - **Confirmaciones del pastor**: alcance de ADMIN, canales reales de YouTube y
   política de revisión (ver `docs/README.md`).
-- **Auditoría de la Fase 03** por Codex. No se inicia la Fase 04 sin aprobación.
+- **Auditoría de la Fase 04A** por Codex. No se inicia la Fase 04B sin aprobación.
 - **Pantallas de gestión de colaboradores y de auditoría** en el CMS (la API ya
   existe; las pantallas llegan con el diseño del CMS).
 - **Limpieza periódica** de sesiones y tokens vencidos.

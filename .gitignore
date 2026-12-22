@@ -17,3 +17,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Entregas y evidencias: se guardan en disco, no en Git
+/entregables/
