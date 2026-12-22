@@ -18,16 +18,58 @@ Thumbs.db
 !.vscode/extensions.json
 *.log
 
-# Entregas y evidencias: se guardan en disco, no en Git
+# Entregas, evidencias y paquetes: se guardan en disco, no en Git
 /entregables/
+/evidencias/
+/_por_eliminar/
+/transferencia/
+*.bundle
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+SHA256SUMS*
 
-# Documentos internos de la iglesia: no se publican
-/docs/vigente/
-/docs/historico/
-/docs/README.md
+# Documentos internos de la iglesia y auditorías: no se publican. De docs/ solo
+# se versionan operacion/ y arquitectura/README.md.
+/docs/*
+!/docs/operacion/
+!/docs/arquitectura/
+/docs/arquitectura/*
+!/docs/arquitectura/README.md
+/Documentos/
+/auditorias/
 
-# Herramientas locales, diseño en preparación e informes de auditoría
+# Copias de bases de datos (los .sql de Prisma sí se versionan)
+/backups/
+/respaldos/
+*.dump
+*.backup
+*.bak
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.db
+
+# Temporales
+/tmp/
+*.tmp
+*.temp
+*.swp
+*~
+
+# Secretos y configuración real
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.local
+docker-compose.override.yml
+
+# Herramientas locales y diseño en preparación
 /.claude/
 /PRODUCT.md
 /DESIGN.md
-/docs/auditorias/
