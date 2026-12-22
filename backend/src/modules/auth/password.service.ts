@@ -15,9 +15,10 @@ function rejected(field: string, message: string): ApiException {
 
 /**
  * Cambio de contraseña autenticado (DOC-15 §4, API-T23): verifica la actual,
- * exige una nueva distinta, cambia el hash y revoca todas las sesiones (incluida
- * la actual) en una transacción. Una contraseña actual errónea responde 422,
- * no 401, para que el CMS no la confunda con una sesión vencida.
+ * exige una nueva distinta y, en una sola transacción, cambia el hash, revoca
+ * todas las sesiones (incluida la actual) y los enlaces de recuperación
+ * pendientes (F03-H01), y lo audita. Una contraseña actual errónea responde
+ * 422, no 401, para que el CMS no la confunda con una sesión vencida.
  */
 @Injectable()
 export class PasswordService {
@@ -66,12 +67,19 @@ export class PasswordService {
         data: { passwordHash: newHash, updatedAt: now },
       });
       const sessionsRevoked = await this.access.revokeSessions(tx, auth.userId, now);
+      // Un enlace de recuperación emitido antes del cambio ya no debe servir.
+      const recoveryLinksRevoked = await this.access.revokeOpenTokens(
+        tx,
+        auth.userId,
+        now,
+        'RECOVERY',
+      );
       await this.audit.record(tx, {
         actorId: auth.userId,
         action: AuditAction.PASSWORD_CHANGED,
         targetType: 'user',
         targetId: auth.userId,
-        details: { sessionsRevoked },
+        details: { sessionsRevoked, recoveryLinksRevoked },
         occurredAt: now,
       });
     });

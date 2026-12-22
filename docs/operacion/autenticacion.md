@@ -117,6 +117,11 @@ propietario activo. La base de datos no lo impide por sí misma (prueba
 
 ## Recuperación de acceso
 
+- **Regla de seguridad (F03-H01).** Cambiar la contraseña o completar una
+  recuperación invalida, en la misma transacción, todos los enlaces de
+  recuperación pendientes de la cuenta (también los vencidos sin cerrar). El
+  contrato solo exige revocar sesiones; esto es un endurecimiento.
+
 - `POST /auth/recovery` responde siempre `202`, exista o no la cuenta. El trabajo
   (buscar la cuenta, crear el token de 30 minutos y enviar el correo) ocurre
   después de responder, para que el tiempo tampoco revele nada.

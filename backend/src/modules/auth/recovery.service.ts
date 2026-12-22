@@ -24,7 +24,8 @@ export const RECOVERY_PATH = '/cms/recuperar/nueva';
  * ACTIVE reciben token (nunca INVITED ni DISABLED).
  *
  * Restablecimiento: consume el token, cambia el hash y revoca todas las
- * sesiones en una transacción; nunca cambia estado, rol ni permisos.
+ * sesiones y los demás enlaces de recuperación pendientes en una transacción;
+ * nunca cambia estado, rol ni permisos.
  */
 @Injectable()
 export class RecoveryService implements OnApplicationShutdown {
@@ -91,12 +92,18 @@ export class RecoveryService implements OnApplicationShutdown {
       });
       await this.tokens.consume(tx, locked.id, now);
       const sessionsRevoked = await this.access.revokeSessions(tx, locked.userId, now);
+      const recoveryLinksRevoked = await this.access.revokeOpenTokens(
+        tx,
+        locked.userId,
+        now,
+        'RECOVERY',
+      );
       await this.audit.record(tx, {
         actorId: locked.userId,
         action: AuditAction.RECOVERY_COMPLETED,
         targetType: 'user',
         targetId: locked.userId,
-        details: { sessionsRevoked },
+        details: { sessionsRevoked, recoveryLinksRevoked },
         occurredAt: now,
       });
       return true;
