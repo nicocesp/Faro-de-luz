@@ -59,6 +59,11 @@ Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lo
 | argon2 (hash de contraseñas Argon2id)                    | 0.45.3                                              |
 | @angular/forms (formularios del CMS)                     | 22.3.4                                              |
 
+> **Documentos internos.** El repositorio público no incluye los documentos de la
+> iglesia (`docs/vigente/`, `docs/historico/` y `docs/README.md`): se conservan aparte.
+> Sin ellos, las referencias a esas rutas no resuelven y `npm run test:contract`
+> (y con él `npm run verify` del backend) falla.
+
 ## Estructura del repositorio
 
 ```

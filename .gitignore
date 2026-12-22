@@ -20,3 +20,8 @@ Thumbs.db
 
 # Entregas y evidencias: se guardan en disco, no en Git
 /entregables/
+
+# Documentos internos de la iglesia: no se publican
+/docs/vigente/
+/docs/historico/
+/docs/README.md
