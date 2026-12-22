@@ -1,11 +1,11 @@
 # Falsos positivos revisados (Fase 03): contraseñas y secreto CSRF SINTÉTICOS de pruebas
 # (cuentas *@example.invalid en la base desechable *_test). No son credenciales reales.
 # Formato de gitleaks: commit:archivo:regla:línea.
-20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/https-session.integration-spec.ts:generic-api-key:146
-20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/https-session.integration-spec.ts:generic-api-key:156
-20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/support/harness.ts:generic-api-key:58
-20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/support/harness.ts:generic-api-key:114
-7371654f2c44e356498045c5f612e1cd8d201187:frontend/test-browser/cms-auth.browser.mjs:generic-api-key:370
-9698ef8dc4f0a82cf60f2aebe910d8f97a1ecaa6:backend/src/cli/bootstrap-owner-command.spec.ts:generic-api-key:8
-20cae0eb13179d7252504d5f45f0d5b11800fd96:backend/test/integration/access-flows.integration-spec.ts:generic-api-key:18
-f195f3f557097735155c3aef7ba29da8c172f75f:backend/test/integration/correcciones-auditoria.integration-spec.ts:generic-api-key:21
+ea2f0845374aa22a739dd1b82a535fe52fae6449:backend/test/integration/https-session.integration-spec.ts:generic-api-key:146
+ea2f0845374aa22a739dd1b82a535fe52fae6449:backend/test/integration/https-session.integration-spec.ts:generic-api-key:156
+ea2f0845374aa22a739dd1b82a535fe52fae6449:backend/test/integration/support/harness.ts:generic-api-key:58
+ea2f0845374aa22a739dd1b82a535fe52fae6449:backend/test/integration/support/harness.ts:generic-api-key:114
+7c2df8393950c9055935a326c59145de44bf6bb4:frontend/test-browser/cms-auth.browser.mjs:generic-api-key:370
+a1b0778847478c50e3b9c2c99997f92773ac6029:backend/src/cli/bootstrap-owner-command.spec.ts:generic-api-key:8
+ea2f0845374aa22a739dd1b82a535fe52fae6449:backend/test/integration/access-flows.integration-spec.ts:generic-api-key:18
+ccff607ee5705e9d752f71f159a8345fb850fed6:backend/test/integration/correcciones-auditoria.integration-spec.ts:generic-api-key:21
