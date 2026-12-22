@@ -33,9 +33,13 @@ Thumbs.db
 SHA256SUMS*
 
 # Documentos internos de la iglesia y auditorías: no se publican. De docs/ solo
-# se versionan operacion/ y arquitectura/README.md.
+# se versionan los archivos de esta lista (la CI comprueba que no haya otros).
 /docs/*
 !/docs/operacion/
+/docs/operacion/*
+!/docs/operacion/autenticacion.md
+!/docs/operacion/persistencia.md
+!/docs/operacion/propietario-inicial.md
 !/docs/arquitectura/
 /docs/arquitectura/*
 !/docs/arquitectura/README.md

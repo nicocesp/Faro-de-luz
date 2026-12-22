@@ -88,6 +88,10 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
+      - name: Solo se publican los documentos autorizados
+        run: >
+          ! git ls-files docs |
+          grep -vxE 'docs/(arquitectura/README|operacion/(autenticacion|persistencia|propietario-inicial))\.md'
       - name: Validar docker-compose.yml
         run: docker compose --env-file .env.example config --quiet
       - name: Buscar secretos en el historial (gitleaks)
