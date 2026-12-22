@@ -10,6 +10,7 @@ import { MailSender } from '../../infrastructure/mail/mail-sender.js';
 import { recoveryMail, tokenLink } from '../../infrastructure/mail/templates.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
 import { AccessRepository } from '../authorization/access-repository.js';
+import { replacePassword } from './replace-password.js';
 
 /** Ruta del CMS que lee el token del fragmento y llama a /auth/recovery/complete. */
 export const RECOVERY_PATH = '/cms/recuperar/nueva';
@@ -86,24 +87,15 @@ export class RecoveryService implements OnApplicationShutdown {
         await this.tokens.revoke(tx, locked.id, now);
         return false;
       }
-      await tx.user.update({
-        where: { id: locked.userId },
-        data: { passwordHash, updatedAt: now },
-      });
+      // Antes de revocar los enlaces pendientes: este queda consumido, no revocado.
       await this.tokens.consume(tx, locked.id, now);
-      const sessionsRevoked = await this.access.revokeSessions(tx, locked.userId, now);
-      const recoveryLinksRevoked = await this.access.revokeOpenTokens(
-        tx,
-        locked.userId,
-        now,
-        'RECOVERY',
-      );
+      const revoked = await replacePassword(tx, this.access, locked.userId, passwordHash, now);
       await this.audit.record(tx, {
         actorId: locked.userId,
         action: AuditAction.RECOVERY_COMPLETED,
         targetType: 'user',
         targetId: locked.userId,
-        details: { sessionsRevoked, recoveryLinksRevoked },
+        details: { ...revoked },
         occurredAt: now,
       });
       return true;

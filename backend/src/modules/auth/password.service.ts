@@ -6,6 +6,7 @@ import { PasswordHasher } from '../../common/security/password-hasher.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
 import { AccessRepository } from '../authorization/access-repository.js';
 import { revalidateActor } from '../authorization/actor-revalidation.js';
+import { replacePassword } from './replace-password.js';
 import type { AuthContext } from '../authorization/auth-context.js';
 
 function rejected(field: string, message: string): ApiException {
@@ -65,24 +66,13 @@ export class PasswordService {
           'La contraseña cambió mientras tanto. Vuelve a iniciar sesión.',
         );
       }
-      await tx.user.update({
-        where: { id: auth.userId },
-        data: { passwordHash: newHash, updatedAt: now },
-      });
-      const sessionsRevoked = await this.access.revokeSessions(tx, auth.userId, now);
-      // Un enlace de recuperación emitido antes del cambio ya no debe servir.
-      const recoveryLinksRevoked = await this.access.revokeOpenTokens(
-        tx,
-        auth.userId,
-        now,
-        'RECOVERY',
-      );
+      const revoked = await replacePassword(tx, this.access, auth.userId, newHash, now);
       await this.audit.record(tx, {
         actorId: auth.userId,
         action: AuditAction.PASSWORD_CHANGED,
         targetType: 'user',
         targetId: auth.userId,
-        details: { sessionsRevoked, recoveryLinksRevoked },
+        details: { ...revoked },
         occurredAt: now,
       });
     });
