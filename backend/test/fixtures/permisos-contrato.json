@@ -1,0 +1,12 @@
+{
+  "explicit": [
+    "audit.read",
+    "media.delete",
+    "media.use",
+    "sermons.edit",
+    "services.edit",
+    "users.manage",
+    "youtube.manage"
+  ],
+  "kindActions": ["approve", "archive", "edit", "publish"]
+}

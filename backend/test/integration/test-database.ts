@@ -21,8 +21,6 @@ export {
 };
 
 export const BACKEND_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-export const VIGENTE_DIR = join(BACKEND_DIR, '..', 'docs', 'vigente');
-export const PAQUETE_BD_DIR = join(VIGENTE_DIR, '03_datos', 'paquete-bd-v0.3');
 
 /** Destino validado de las pruebas (campos sueltos y url canónica para Prisma CLI). */
 export function testTarget(): TestDatabaseTarget {
@@ -126,10 +124,14 @@ export async function prepareTestDatabase(
   }
 }
 
-export function readVigente(...segments: string[]): string {
-  return readFileSync(join(VIGENTE_DIR, ...segments), 'utf8');
+/** Datos técnicos mínimos derivados de los originales (test/fixtures/). */
+export function readFixture(file: string): string {
+  return readFileSync(join(BACKEND_DIR, 'test', 'fixtures', file), 'utf8');
 }
 
-export function readPaqueteBd(...segments: string[]): string {
-  return readFileSync(join(PAQUETE_BD_DIR, ...segments), 'utf8');
+export function readMigrationSql(): string {
+  return readFileSync(
+    join(BACKEND_DIR, 'prisma', 'migrations', '20261217000100_init', 'migration.sql'),
+    'utf8',
+  );
 }

@@ -61,9 +61,9 @@ Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lo
 
 > **Documentos internos.** El repositorio público no incluye los documentos de la
 > iglesia (`docs/vigente/`, `docs/historico/`, `docs/auditorias/` y `docs/README.md`):
-> se conservan solo en la carpeta de trabajo, fuera de Git.
-> Sin ellos, las referencias a esas rutas no resuelven y `npm run test:contract`
-> (y con él `npm run verify` del backend) falla.
+> se conservan solo en la carpeta de trabajo, fuera de Git, y las referencias a esas
+> rutas no resuelven en el clon público. La validación pública no los necesita; ver
+> [Dos niveles de validación](#dos-niveles-de-validación).
 
 ## Estructura del repositorio
 
@@ -211,8 +211,8 @@ por defecto el contenedor, el volumen (`faro-de-luz-postgres-data`) y la red
 | Comando                                  | Dónde    | Qué hace                                                                                                                                                                                                                                                                                                                                   |
 | ---------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `npm test`                               | backend  | Pruebas unitarias (Vitest)                                                                                                                                                                                                                                                                                                                 |
-| `npm run test:e2e`                       | backend  | Pruebas e2e sobre la app real con Fastify `inject`, incluida la matriz de rutas frente a OpenAPI (16 operaciones de la Fase 03 + `/health`)                                                                                                                                                                                                |
-| `npm run test:contract`                  | backend  | Coherencia de la documentación vigente: cifras de control, seed y contrato v0.3 de la Fase 01                                                                                                                                                                                                                                              |
+| `npm run test:e2e`                       | backend  | Pruebas e2e sobre la app real con Fastify `inject`, incluida la matriz de rutas frente al extracto del contrato (16 operaciones de la Fase 03 + `/health`)                                                                                                                                                                                 |
+| `npm run test:contract`                  | backend  | **Privada.** Coherencia de los documentos originales (cifras, seed y contrato de la Fase 01) y fidelidad de `test/fixtures/` a ellos                                                                                                                                                                                                       |
 | `npm run test:smoke`                     | backend  | Arranque compilado con y sin `.env`, y `bootstrap:owner` sin terminal (tras el build)                                                                                                                                                                                                                                                      |
 | `npm run test:integration`               | backend  | PostgreSQL real (`TEST_DATABASE_URL`): migración, catálogo físico, seed, integridad, transacciones, ciclo de vida, fechas y aislamiento; autenticación, sesiones, CSRF, colaboradores, invitaciones, recuperación, auditoría, concurrencia, alta del propietario y HTTPS local. Requiere `docker compose up` y `npm run db:test:provision` |
 | `npm test`                               | frontend | Pruebas unitarias (Vitest vía Angular CLI)                                                                                                                                                                                                                                                                                                 |
@@ -221,8 +221,23 @@ por defecto el contenedor, el volumen (`faro-de-luz-postgres-data`) y la red
 | `npm run lint`                           | ambos    | ESLint                                                                                                                                                                                                                                                                                                                                     |
 | `npm run typecheck`                      | ambos    | Comprobación de tipos de TypeScript                                                                                                                                                                                                                                                                                                        |
 | `npm run format:check`                   | ambos    | Prettier                                                                                                                                                                                                                                                                                                                                   |
-| `npm run verify`                         | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build                                                                                                                                                                                                                                                                        |
-| `node scripts/verify.mjs`                | raíz     | Backend, integración con PostgreSQL, frontend y validación de Docker Compose                                                                                                                                                                                                                                                               |
+| `npm run verify`                         | ambos    | Formato, lint, tipos, pruebas, build y pruebas posteriores al build (sin los documentos originales)                                                                                                                                                                                                                                        |
+| `node scripts/verify.mjs`                | raíz     | Validación pública completa: backend, integración con PostgreSQL, frontend y validación de Docker Compose                                                                                                                                                                                                                                  |
+| `node scripts/verify.mjs --private`      | raíz     | Lo anterior más `test:contract`. Falla si faltan los documentos originales                                                                                                                                                                                                                                                                 |
+
+### Dos niveles de validación
+
+- **Pública** (`node scripts/verify.mjs`, y la CI de GitHub): 404 comprobaciones
+  (backend 146 unitarias, 20 e2e, 5 de humo y 179 de integración; frontend 45 y 9
+  HTTP). Las expectativas que proceden de documentos internos están en
+  `backend/test/fixtures/`: un extracto técnico y sin datos personales del contrato,
+  el catálogo físico, los permisos y las pruebas SQL de integridad.
+- **Privada** (`node scripts/verify.mjs --private`): 427 comprobaciones, las 404
+  anteriores, las 19 documentales y 4 que comparan cada fixture con su original.
+  Requiere `docs/vigente/` completo.
+
+Los fixtures se derivan de los originales, nunca del código evaluado. Si cambia un
+original, la validación privada falla hasta actualizar el fixture.
 
 ## Compilación
 

@@ -41,13 +41,17 @@ backend/
 
 ## Dónde va cada prueba
 
-| Tipo                | Ubicación                                | Comando                    |
-| ------------------- | ---------------------------------------- | -------------------------- |
-| Unitaria            | `*.spec.ts` junto al código que prueba   | `npm test`                 |
-| E2E (sin base)      | `test/*.e2e-spec.ts`                     | `npm run test:e2e`         |
-| Contrato documental | `test/contract/*.contract-spec.ts`       | `npm run test:contract`    |
-| Integración         | `test/integration/*.integration-spec.ts` | `npm run test:integration` |
-| Arranque compilado  | `test-smoke/*.test.mjs`                  | `npm run test:smoke`       |
+| Tipo                 | Ubicación                                | Comando                    |
+| -------------------- | ---------------------------------------- | -------------------------- |
+| Unitaria             | `*.spec.ts` junto al código que prueba   | `npm test`                 |
+| E2E (sin base)       | `test/*.e2e-spec.ts`                     | `npm run test:e2e`         |
+| Documentos (privada) | `test/contract/*.contract-spec.ts`       | `npm run test:contract`    |
+| Integración          | `test/integration/*.integration-spec.ts` | `npm run test:integration` |
+| Arranque compilado   | `test-smoke/*.test.mjs`                  | `npm run test:smoke`       |
+
+`test/fixtures/` contiene lo que las pruebas públicas necesitan de los documentos
+internos (no se publican). `test/contract/` exige `docs/vigente/`, compara los
+fixtures con los originales y forma parte de `npm run verify:private`.
 
 Las pruebas de integración borran datos: solo usan la base desechable que crea
 `npm run db:test:provision`.

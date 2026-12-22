@@ -1,5 +1,4 @@
-import { parse } from 'yaml';
-import { readVigente, runNpm, testTarget, withPg } from './test-database.js';
+import { readFixture, runNpm, testTarget, withPg } from './test-database.js';
 
 const target = testTarget();
 const url = target.url;
@@ -67,22 +66,11 @@ function snapshot(): Promise<Snapshot> {
  * módulos tienen todas las acciones: perfil y apariencia no se archivan).
  */
 function openApiPermissions(): { explicit: Set<string>; kindActions: Set<string> } {
-  const doc = parse(readVigente('05_api', 'Faro_de_Luz_OpenAPI_v0.3.yaml')) as {
-    paths: Record<string, Record<string, { 'x-permissions'?: string }>>;
+  const use = JSON.parse(readFixture('permisos-contrato.json')) as {
+    explicit: string[];
+    kindActions: string[];
   };
-  const explicit = new Set<string>();
-  const kindActions = new Set<string>();
-  for (const path of Object.values(doc.paths)) {
-    for (const operation of Object.values(path)) {
-      const expression = typeof operation === 'object' ? (operation['x-permissions'] ?? '') : '';
-      for (const token of expression.match(/[a-z]+\.[a-z]+/g) ?? []) {
-        const [scope = '', action = ''] = token.split('.');
-        if (scope === 'kind') kindActions.add(action);
-        else explicit.add(token);
-      }
-    }
-  }
-  return { explicit, kindActions };
+  return { explicit: new Set(use.explicit), kindActions: new Set(use.kindActions) };
 }
 
 describe('Seed institucional v0.4 sobre PostgreSQL real', () => {
@@ -187,7 +175,7 @@ describe('Seed institucional v0.4 sobre PostgreSQL real', () => {
 
 describe('Pruebas de integridad originales (tests/integrity.sql) sobre PostgreSQL real', () => {
   it('24 rechazos esperados, fixtures positivos y ROLLBACK sin dejar datos', async () => {
-    const sql = readVigente('03_datos', 'paquete-bd-v0.3', 'tests', 'integrity.sql');
+    const sql = readFixture('integridad.sql');
     const rejections = sql.match(/pg_temp\.expect_error\(/g)?.length ?? 0;
     // Una aparición es la definición de la función auxiliar.
     expect(rejections - 1).toBe(24);

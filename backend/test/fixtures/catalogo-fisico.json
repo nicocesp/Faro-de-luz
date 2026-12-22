@@ -1,0 +1,1456 @@
+{
+  "stats": {
+    "tables": 25,
+    "columns": 148,
+    "foreign_keys": 32,
+    "enums": 11,
+    "checks": 42,
+    "unique_indexes": 13,
+    "other_indexes": 25
+  },
+  "tables": [
+    "roles",
+    "permissions",
+    "role_permissions",
+    "users",
+    "user_permission_overrides",
+    "sessions",
+    "access_tokens",
+    "audit_logs",
+    "content_items",
+    "content_editions",
+    "media_assets",
+    "edition_images",
+    "church_profile_editions",
+    "profile_social_links",
+    "page_editions",
+    "page_section_editions",
+    "news_editions",
+    "youtube_channels",
+    "sermon_editions",
+    "theme_editions",
+    "event_editions",
+    "recurring_service_editions",
+    "special_service_editions",
+    "service_exception_keys",
+    "service_exception_editions"
+  ],
+  "columns": [
+    {
+      "table": "roles",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "roles",
+      "column": "code",
+      "type": "role_code",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "roles",
+      "column": "name",
+      "type": "character varying(150)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "permissions",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "permissions",
+      "column": "code",
+      "type": "character varying(120)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "permissions",
+      "column": "description",
+      "type": "text",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "permissions",
+      "column": "delegable",
+      "type": "boolean",
+      "nullable": false,
+      "default": "false",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "role_permissions",
+      "column": "role_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "roles.id"
+    },
+    {
+      "table": "role_permissions",
+      "column": "permission_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "permissions.id"
+    },
+    {
+      "table": "users",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "users",
+      "column": "role_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "roles.id"
+    },
+    {
+      "table": "users",
+      "column": "email",
+      "type": "character varying(254)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "users",
+      "column": "display_name",
+      "type": "character varying(120)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "users",
+      "column": "password_hash",
+      "type": "text",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "users",
+      "column": "status",
+      "type": "user_status",
+      "nullable": false,
+      "default": "'INVITED'",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "users",
+      "column": "created_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "users",
+      "column": "updated_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "user_permission_overrides",
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "users.id"
+    },
+    {
+      "table": "user_permission_overrides",
+      "column": "permission_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "permissions.id"
+    },
+    {
+      "table": "user_permission_overrides",
+      "column": "effect",
+      "type": "permission_effect",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "user_permission_overrides",
+      "column": "assigned_by",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "user_permission_overrides",
+      "column": "assigned_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sessions",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "sessions",
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "sessions",
+      "column": "token_hash",
+      "type": "character varying(64)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sessions",
+      "column": "created_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sessions",
+      "column": "expires_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sessions",
+      "column": "revoked_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "access_tokens",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "access_tokens",
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "access_tokens",
+      "column": "issued_by",
+      "type": "uuid",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "access_tokens",
+      "column": "kind",
+      "type": "access_token_kind",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "access_tokens",
+      "column": "token_hash",
+      "type": "character varying(64)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "access_tokens",
+      "column": "created_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "access_tokens",
+      "column": "expires_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "access_tokens",
+      "column": "consumed_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "access_tokens",
+      "column": "revoked_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "audit_logs",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "audit_logs",
+      "column": "actor_id",
+      "type": "uuid",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "audit_logs",
+      "column": "origin",
+      "type": "audit_origin",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "audit_logs",
+      "column": "action",
+      "type": "character varying(80)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "audit_logs",
+      "column": "target_type",
+      "type": "character varying(80)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "audit_logs",
+      "column": "target_id",
+      "type": "character varying(180)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "audit_logs",
+      "column": "occurred_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "audit_logs",
+      "column": "details",
+      "type": "jsonb",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_items",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "content_items",
+      "column": "kind",
+      "type": "content_kind",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_items",
+      "column": "route_key",
+      "type": "character varying(160)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_items",
+      "column": "created_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_items",
+      "column": "archived_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "content_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "content_items.id"
+    },
+    {
+      "table": "content_editions",
+      "column": "stage",
+      "type": "content_stage",
+      "nullable": false,
+      "default": "'DRAFT'",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "revision",
+      "type": "integer",
+      "nullable": false,
+      "default": "1",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "review_state",
+      "type": "review_state",
+      "nullable": true,
+      "default": "'NOT_REQUESTED'",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "created_by",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "content_editions",
+      "column": "updated_by",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "content_editions",
+      "column": "approved_by",
+      "type": "uuid",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "content_editions",
+      "column": "approved_revision",
+      "type": "integer",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "approved_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "created_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "updated_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "content_editions",
+      "column": "published_by",
+      "type": "uuid",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "content_editions",
+      "column": "published_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "uploaded_by",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "users.id"
+    },
+    {
+      "table": "media_assets",
+      "column": "storage_key",
+      "type": "character varying(512)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "original_name",
+      "type": "character varying(255)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "mime_type",
+      "type": "character varying(80)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "size_bytes",
+      "type": "integer",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "width_px",
+      "type": "integer",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "height_px",
+      "type": "integer",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "media_assets",
+      "column": "created_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": false,
+      "default": "CURRENT_TIMESTAMP",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "edition_images",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "edition_images",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "edition_images",
+      "column": "asset_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "media_assets.id"
+    },
+    {
+      "table": "edition_images",
+      "column": "slot",
+      "type": "character varying(120)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "edition_images",
+      "column": "position",
+      "type": "integer",
+      "nullable": false,
+      "default": "0",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "edition_images",
+      "column": "alt_text",
+      "type": "character varying(500)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "edition_images",
+      "column": "is_decorative",
+      "type": "boolean",
+      "nullable": false,
+      "default": "false",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "church_profile_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "church_profile_editions",
+      "column": "church_name",
+      "type": "character varying(150)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "church_profile_editions",
+      "column": "address",
+      "type": "text",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "church_profile_editions",
+      "column": "map_url",
+      "type": "character varying(2048)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "church_profile_editions",
+      "column": "public_phone",
+      "type": "character varying(32)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "church_profile_editions",
+      "column": "whatsapp_number",
+      "type": "character varying(32)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "church_profile_editions",
+      "column": "public_email",
+      "type": "character varying(254)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "profile_social_links",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "church_profile_editions.edition_id"
+    },
+    {
+      "table": "profile_social_links",
+      "column": "platform",
+      "type": "social_platform",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "profile_social_links",
+      "column": "url",
+      "type": "character varying(2048)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "page_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "page_editions",
+      "column": "title",
+      "type": "character varying(200)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "page_section_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "page_editions.edition_id"
+    },
+    {
+      "table": "page_section_editions",
+      "column": "section_key",
+      "type": "character varying(80)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "page_section_editions",
+      "column": "heading",
+      "type": "character varying(200)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "page_section_editions",
+      "column": "body",
+      "type": "text",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "news_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "news_editions",
+      "column": "title",
+      "type": "character varying(200)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "news_editions",
+      "column": "body",
+      "type": "jsonb",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "news_editions",
+      "column": "news_date",
+      "type": "date",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "youtube_channels",
+      "column": "id",
+      "type": "uuid",
+      "nullable": false,
+      "default": "gen_random_uuid()",
+      "primaryKey": true,
+      "references": null
+    },
+    {
+      "table": "youtube_channels",
+      "column": "channel_key",
+      "type": "character varying(64)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "youtube_channels",
+      "column": "author_url",
+      "type": "character varying(2048)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "youtube_channels",
+      "column": "name",
+      "type": "character varying(150)",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "youtube_channels",
+      "column": "is_enabled",
+      "type": "boolean",
+      "nullable": false,
+      "default": "true",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sermon_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "sermon_editions",
+      "column": "title",
+      "type": "character varying(200)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sermon_editions",
+      "column": "sermon_date",
+      "type": "date",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sermon_editions",
+      "column": "description",
+      "type": "jsonb",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sermon_editions",
+      "column": "preacher_name",
+      "type": "character varying(150)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sermon_editions",
+      "column": "youtube_video_key",
+      "type": "character varying(11)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "sermon_editions",
+      "column": "channel_id",
+      "type": "uuid",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": "youtube_channels.id"
+    },
+    {
+      "table": "theme_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "theme_editions",
+      "column": "primary_color",
+      "type": "character varying(7)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "theme_editions",
+      "column": "secondary_color",
+      "type": "character varying(7)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "theme_editions",
+      "column": "accent_color",
+      "type": "character varying(7)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "theme_editions",
+      "column": "background_color",
+      "type": "character varying(7)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "theme_editions",
+      "column": "text_color",
+      "type": "character varying(7)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "event_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "event_editions",
+      "column": "title",
+      "type": "character varying(200)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "event_editions",
+      "column": "description",
+      "type": "jsonb",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "event_editions",
+      "column": "starts_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "event_editions",
+      "column": "ends_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "event_editions",
+      "column": "location",
+      "type": "character varying(200)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "event_editions",
+      "column": "business_status",
+      "type": "business_status",
+      "nullable": false,
+      "default": "'ACTIVE'",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "name",
+      "type": "character varying(150)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "description",
+      "type": "text",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "weekday",
+      "type": "smallint",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "start_time",
+      "type": "time(0) without time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "end_time",
+      "type": "time(0) without time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "end_day_offset",
+      "type": "smallint",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "valid_from",
+      "type": "date",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "recurring_service_editions",
+      "column": "valid_until",
+      "type": "date",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "special_service_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "special_service_editions",
+      "column": "name",
+      "type": "character varying(150)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "special_service_editions",
+      "column": "description",
+      "type": "text",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "special_service_editions",
+      "column": "starts_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "special_service_editions",
+      "column": "ends_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "special_service_editions",
+      "column": "business_status",
+      "type": "business_status",
+      "nullable": false,
+      "default": "'ACTIVE'",
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "service_exception_keys",
+      "column": "content_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_items.id"
+    },
+    {
+      "table": "service_exception_keys",
+      "column": "series_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": "content_items.id"
+    },
+    {
+      "table": "service_exception_keys",
+      "column": "original_date",
+      "type": "date",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "service_exception_editions",
+      "column": "edition_id",
+      "type": "uuid",
+      "nullable": false,
+      "default": null,
+      "primaryKey": true,
+      "references": "content_editions.id"
+    },
+    {
+      "table": "service_exception_editions",
+      "column": "operation",
+      "type": "exception_operation",
+      "nullable": false,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "service_exception_editions",
+      "column": "new_starts_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "service_exception_editions",
+      "column": "new_ends_at",
+      "type": "timestamp(3) with time zone",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    },
+    {
+      "table": "service_exception_editions",
+      "column": "reason",
+      "type": "character varying(300)",
+      "nullable": true,
+      "default": null,
+      "primaryKey": false,
+      "references": null
+    }
+  ],
+  "indexes": [
+    "roles|UQ|code",
+    "permissions|UQ|code",
+    "role_permissions|IX|permission_id",
+    "users|UQ|email",
+    "users|IX|role_id",
+    "user_permission_overrides|IX|permission_id",
+    "user_permission_overrides|IX|assigned_by",
+    "sessions|UQ|token_hash",
+    "sessions|IX|user_id,revoked_at,expires_at",
+    "access_tokens|UQ|token_hash",
+    "access_tokens|IX|user_id,kind,expires_at",
+    "access_tokens|IX|issued_by",
+    "access_tokens|UQ|user_id,kind|parcial",
+    "audit_logs|IX|occurred_at",
+    "audit_logs|IX|target_type,target_id,occurred_at",
+    "audit_logs|IX|actor_id",
+    "content_items|UQ|kind,route_key",
+    "content_items|IX|kind,archived_at",
+    "content_editions|UQ|content_id,stage",
+    "content_editions|IX|stage,published_at",
+    "content_editions|IX|created_by",
+    "content_editions|IX|updated_by",
+    "content_editions|IX|approved_by",
+    "content_editions|IX|published_by",
+    "media_assets|UQ|storage_key",
+    "media_assets|IX|uploaded_by",
+    "edition_images|UQ|edition_id,slot,position",
+    "edition_images|IX|asset_id",
+    "news_editions|IX|news_date",
+    "youtube_channels|UQ|channel_key",
+    "youtube_channels|UQ|author_url",
+    "sermon_editions|IX|sermon_date",
+    "sermon_editions|IX|channel_id",
+    "event_editions|IX|business_status,starts_at",
+    "recurring_service_editions|IX|weekday,valid_from",
+    "special_service_editions|IX|business_status,starts_at",
+    "service_exception_keys|UQ|series_id,original_date",
+    "service_exception_editions|IX|new_starts_at"
+  ],
+  "checks": [
+    "users|users_email_normalized_ck",
+    "users|users_active_password_ck",
+    "sessions|sessions_hash_ck",
+    "sessions|sessions_expiry_ck",
+    "sessions|sessions_revocation_ck",
+    "access_tokens|access_tokens_hash_ck",
+    "access_tokens|access_tokens_expiry_ck",
+    "access_tokens|access_tokens_issuer_ck",
+    "access_tokens|access_tokens_terminal_ck",
+    "access_tokens|access_tokens_consumed_time_ck",
+    "access_tokens|access_tokens_revocation_ck",
+    "audit_logs|audit_logs_actor_ck",
+    "audit_logs|audit_logs_details_json_ck",
+    "content_items|content_items_route_kind_ck",
+    "content_items|content_items_route_format_ck",
+    "content_items|content_items_archive_time_ck",
+    "content_editions|content_editions_revision_ck",
+    "content_editions|content_editions_stage_metadata_ck",
+    "content_editions|content_editions_approval_metadata_ck",
+    "content_editions|content_editions_times_ck",
+    "media_assets|media_assets_dimensions_ck",
+    "edition_images|edition_images_position_ck",
+    "edition_images|edition_images_decorative_alt_ck",
+    "news_editions|news_editions_body_json_ck",
+    "youtube_channels|youtube_channels_channel_key_ck",
+    "sermon_editions|sermon_editions_description_json_ck",
+    "sermon_editions|sermon_editions_video_key_ck",
+    "theme_editions|theme_editions_primary_color_ck",
+    "theme_editions|theme_editions_secondary_color_ck",
+    "theme_editions|theme_editions_accent_color_ck",
+    "theme_editions|theme_editions_background_color_ck",
+    "theme_editions|theme_editions_text_color_ck",
+    "event_editions|event_editions_description_json_ck",
+    "event_editions|event_editions_time_range_ck",
+    "recurring_service_editions|recurring_service_editions_weekday_ck",
+    "recurring_service_editions|recurring_service_editions_offset_ck",
+    "recurring_service_editions|recurring_service_editions_end_fields_ck",
+    "recurring_service_editions|recurring_service_editions_time_range_ck",
+    "recurring_service_editions|recurring_service_editions_dates_ck",
+    "special_service_editions|special_service_editions_time_range_ck",
+    "service_exception_editions|service_exception_editions_cancel_dates_ck",
+    "service_exception_editions|service_exception_editions_time_range_ck"
+  ]
+}

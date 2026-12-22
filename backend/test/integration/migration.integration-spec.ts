@@ -1,18 +1,20 @@
 import type pg from 'pg';
 import {
-  parseCatalog,
+  type ExpectedCatalog,
   parseMigrationCheckNames,
   parseMigrationEnums,
   parseMigrationForeignKeys,
   parseMigrationIndexNames,
 } from './physical-catalog.js';
-import { readPaqueteBd, runNpm, testTarget, withPg } from './test-database.js';
+import { readFixture, readMigrationSql, runNpm, testTarget, withPg } from './test-database.js';
 
 const target = testTarget();
 const url = target.url;
-const catalog = parseCatalog(readPaqueteBd('MER_fisico_catalogo.md'));
-const migrationSql = readPaqueteBd('prisma', 'migrations', '20261217000100_init', 'migration.sql');
-const stats = JSON.parse(readPaqueteBd('stats.json')) as Record<string, number>;
+const catalog = JSON.parse(readFixture('catalogo-fisico.json')) as ExpectedCatalog & {
+  stats: Record<string, number>;
+};
+const migrationSql = readMigrationSql();
+const stats = catalog.stats;
 
 // Objetos del modelo: esquema public sin la tabla técnica de Prisma.
 const MODEL_TABLES = `

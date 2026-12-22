@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants.js';
 import { RequestMethod, type Type } from '@nestjs/common';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { parse } from 'yaml';
 import { createApp } from '../src/bootstrap/create-app.js';
 import { loadConfig } from '../src/config/app-config.js';
 import { AuditController } from '../src/modules/audit/audit.controller.js';
@@ -24,14 +23,18 @@ import { UsersController } from '../src/modules/users/users.controller.js';
  * 1 audit), todas existen en el contrato y su protección coincide con
  * x-permissions. No hay rutas inventadas ni controladores vacíos.
  */
-const docs = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'docs', 'vigente');
 interface Operation {
   operationId: string;
   'x-permissions': string;
 }
-const openApi = parse(
-  readFileSync(join(docs, '05_api', 'Faro_de_Luz_OpenAPI_v0.3.yaml'), 'utf8'),
-) as { paths: Record<string, Record<string, Operation>> };
+// Extracto técnico del contrato (solo las rutas publicadas). La validación
+// privada comprueba que coincide con el OpenAPI original.
+const contract = JSON.parse(
+  readFileSync(
+    join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'contrato-api.json'),
+    'utf8',
+  ),
+) as Record<string, Operation>;
 
 const PHASE_03 = [
   'login',
@@ -92,7 +95,7 @@ function declaredRoutes(): Route[] {
 
 function contractOperation(route: Route): Operation | undefined {
   const template = route.path.replace(/:(\w+)/g, '{$1}');
-  return openApi.paths[template]?.[route.method.toLowerCase()];
+  return contract[`${route.method} ${template}`];
 }
 
 describe('matriz de endpoints frente a OpenAPI v0.3', () => {

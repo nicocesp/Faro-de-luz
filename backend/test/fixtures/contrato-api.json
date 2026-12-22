@@ -1,0 +1,70 @@
+{
+  "POST /auth/login": {
+    "operationId": "login",
+    "x-permissions": "ORIGIN"
+  },
+  "GET /auth/me": {
+    "operationId": "getMe",
+    "x-permissions": "SESSION"
+  },
+  "GET /auth/csrf": {
+    "operationId": "getCsrf",
+    "x-permissions": "SESSION"
+  },
+  "POST /auth/logout": {
+    "operationId": "logout",
+    "x-permissions": "SESSION"
+  },
+  "POST /auth/recovery": {
+    "operationId": "requestRecovery",
+    "x-permissions": "ORIGIN"
+  },
+  "POST /auth/recovery/complete": {
+    "operationId": "completeRecovery",
+    "x-permissions": "ORIGIN"
+  },
+  "POST /auth/invitations/accept": {
+    "operationId": "acceptInvitation",
+    "x-permissions": "ORIGIN"
+  },
+  "GET /cms/users": {
+    "operationId": "listUsers",
+    "x-permissions": "users.manage"
+  },
+  "GET /cms/permissions": {
+    "operationId": "getPermissionCatalog",
+    "x-permissions": "users.manage"
+  },
+  "POST /cms/users/invitations": {
+    "operationId": "inviteUser",
+    "x-permissions": "users.manage"
+  },
+  "GET /cms/users/{userId}": {
+    "operationId": "getUser",
+    "x-permissions": "users.manage"
+  },
+  "PATCH /cms/users/{userId}": {
+    "operationId": "updateUser",
+    "x-permissions": "users.manage"
+  },
+  "PUT /cms/users/{userId}/access": {
+    "operationId": "replaceUserAccess",
+    "x-permissions": "users.manage"
+  },
+  "POST /cms/users/{userId}/invitations": {
+    "operationId": "resendInvitation",
+    "x-permissions": "users.manage"
+  },
+  "GET /cms/audit": {
+    "operationId": "listAudit",
+    "x-permissions": "audit.read"
+  },
+  "GET /health": {
+    "operationId": "health",
+    "x-permissions": "PUBLIC"
+  },
+  "POST /auth/password": {
+    "operationId": "changeOwnPassword",
+    "x-permissions": "SESSION"
+  }
+}
