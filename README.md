@@ -163,6 +163,7 @@ Desde la raíz del repositorio, en tres terminales:
 # Terminal 1 — comprobar puertos (3000, 4200, 5433) y arrancar PostgreSQL
 node scripts/check-ports.mjs
 cp .env.example .env            # y cambia POSTGRES_PASSWORD
+node scripts/check-compose.mjs  # otra copia no está usando este proyecto de Docker
 docker compose up -d --wait     # espera a que el healthcheck esté en "healthy"
 
 # Terminal 2 — base de datos y backend en http://localhost:3000/api/v1/health
@@ -193,6 +194,31 @@ Alta del propietario inicial: [docs/operacion/propietario-inicial.md](docs/opera
 
 El servidor nunca migra ni ejecuta el seed por sí mismo. Para borrar los datos
 locales: `docker compose down -v` (después repite `db:migrate` y `db:seed`).
+`down -v` borra el volumen del proyecto activo: comprueba antes cuál es con
+`docker compose config --volumes` y `node scripts/check-compose.mjs`.
+
+### Dos copias del repositorio en la misma máquina
+
+El contenedor, el volumen y la red se nombran según el proyecto de Compose
+(`faro-de-luz` si no se indica otro). La segunda copia debe definir, antes de su
+primer `docker compose up`:
+
+```bash
+# .env de la raíz de la segunda copia
+COMPOSE_PROJECT_NAME=faro-de-luz-copia
+POSTGRES_PORT=5434
+# backend/.env de la segunda copia: el puerto 5434 en DATABASE_URL y TEST_DATABASE_URL,
+# y otro PORT si ambos backends van a correr a la vez.
+```
+
+Quedan así `faro-de-luz-copia-postgres-data` y la red `faro-de-luz-copia`. Si no lo hace, las
+dos copias comparten datos; `scripts/check-compose.mjs` lo detecta mientras exista
+el contenedor de la otra copia (también detenido), pero no después de un
+`docker compose down`.
+
+**Datos existentes.** La copia principal no necesita cambiar nada: con el nombre
+por defecto el contenedor, el volumen (`faro-de-luz-postgres-data`) y la red
+(`faro-de-luz`) se llaman igual que antes. Nada se borra automáticamente.
 
 ## Pruebas y validación
 

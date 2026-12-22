@@ -1,6 +1,12 @@
 # Entorno local de desarrollo de Faro de Luz.
 # Solo PostgreSQL: backend y frontend se ejecutan con npm para recargar en caliente.
 # La migración y el seed se aplican con npm run db:migrate / db:seed (backend/).
+#
+# Todo lo que Compose crea (contenedor, volumen y red) lleva el nombre del
+# proyecto. Una segunda copia del repositorio debe definir en su .env un
+# COMPOSE_PROJECT_NAME propio y otro POSTGRES_PORT (ver README). Con el nombre
+# por defecto, el volumen y la red conservan sus nombres de siempre
+# (faro-de-luz-postgres-data y faro-de-luz): no hay nada que migrar.
 name: faro-de-luz
 
 services:
@@ -31,8 +37,8 @@ services:
 
 volumes:
   postgres-data:
-    name: faro-de-luz-postgres-data
+    name: ${COMPOSE_PROJECT_NAME}-postgres-data
 
 networks:
   faro:
-    name: faro-de-luz
+    name: ${COMPOSE_PROJECT_NAME}
