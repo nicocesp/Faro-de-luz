@@ -58,9 +58,15 @@ export class SessionService {
     };
   }
 
-  /** Cierre de sesión: revoca la sesión actual y lo audita en la misma transacción. */
+  /**
+   * Cierre de sesión: revoca la sesión actual y lo audita en la misma transacción.
+   * Bloquea antes la fila del usuario (orden users → sessions, el mismo de
+   * `revalidateActor`): así no se interbloquea con una operación en curso y
+   * queda serializado con ella.
+   */
   async end(auth: Pick<AuthContext, 'sessionId' | 'userId'>, now: Date): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      await this.access.lockUsers(tx, [auth.userId]);
       await tx.session.updateMany({
         where: { id: auth.sessionId, revokedAt: null },
         data: { revokedAt: now },

@@ -133,7 +133,23 @@ propietario activo. La base de datos no lo impide por sí misma (prueba
 ## Concurrencia
 
 Las transacciones bloquean filas siempre en el mismo orden: primero `users` (por
-id), después `access_tokens`. El actor se vuelve a leer dentro de la transacción.
+id), después `sessions` o `access_tokens`.
+
+**Frontera de autorización (F03-H02).** El guard valida la sesión al recibir la
+solicitud, pero las operaciones críticas (invitar, reenviar, modificar un
+colaborador, cambiar permisos y cambiar la propia contraseña) repiten la
+autorización dentro de su transacción, con `revalidateActor`: la sesión existe,
+es del actor, no está revocada ni vencida y la cuenta sigue activa (si no,
+`401`), y los permisos efectivos actuales bastan (si no, `403`). La fila de la
+sesión queda bloqueada hasta el final, y el logout y las revocaciones bloquean
+antes al usuario. Por eso, o gana la revocación y la operación se rechaza sin
+efectos, o gana la operación y la revocación se aplica justo después. El correo
+de una invitación se envía tras confirmar la transacción, así que una sesión que
+se cierre después de ese punto ya no lo detiene. Las rutas anónimas siguen
+validando el token, el emisor y el destinatario.
+
+Las operaciones editoriales que lleguen en fases posteriores deben usar la misma
+función.
 El alta del propietario bloquea la fila del rol OWNER (`FOR UPDATE`), así que dos
 altas simultáneas producen exactamente un propietario. Las pruebas de integración
 lanzan operaciones en paralelo y fuerzan fallos a mitad de transacción (con un

@@ -2,10 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PrismaClient } from '../../../generated/prisma/client.js';
 import { ApiException, ErrorCode } from '../../common/errors/api-error.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
-import { AccessPolicy } from '../authorization/access-policy.js';
+import { AccessPolicy, USERS_MANAGE } from '../authorization/access-policy.js';
 import { AccessRepository } from '../authorization/access-repository.js';
 import type { AuthContext } from '../auth/auth-context.js';
-import { reloadActiveActor } from './actor.js';
+import { revalidateActor } from '../authorization/actor-revalidation.js';
 import { notFound } from './invitation.service.js';
 import { accessDetails, toDetail } from './user-view.js';
 import type { AccessDto, UserDetail, UserPatchDto } from './users.dto.js';
@@ -36,7 +36,7 @@ export class UserAccessService {
 
     return this.prisma.$transaction(async (tx) => {
       await this.access.lockUsers(tx, [auth.userId, userId]);
-      const actor = await reloadActiveActor(tx, this.access, auth.userId);
+      const actor = await revalidateActor(tx, this.access, auth, USERS_MANAGE);
       const target = await this.access.findAccess(userId, tx);
       if (!target) throw notFound();
       policy.assertCanChange(actor, target.id, target, after);
@@ -74,7 +74,7 @@ export class UserAccessService {
 
     return this.prisma.$transaction(async (tx) => {
       await this.access.lockUsers(tx, [auth.userId, userId]);
-      const actor = await reloadActiveActor(tx, this.access, auth.userId);
+      const actor = await revalidateActor(tx, this.access, auth, USERS_MANAGE);
       const target = await this.access.findAccess(userId, tx);
       if (!target) throw notFound();
       policy.assertCanManage(actor, target.id, target.role);

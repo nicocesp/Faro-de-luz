@@ -8,10 +8,10 @@ import { APP_CONFIG, type AppConfig } from '../../config/app-config.js';
 import { MailDeliveryError, MailSender } from '../../infrastructure/mail/mail-sender.js';
 import { invitationMail, tokenLink } from '../../infrastructure/mail/templates.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
-import { AccessPolicy } from '../authorization/access-policy.js';
+import { AccessPolicy, USERS_MANAGE } from '../authorization/access-policy.js';
 import { AccessRepository } from '../authorization/access-repository.js';
 import type { AuthContext } from '../auth/auth-context.js';
-import { reloadActiveActor } from './actor.js';
+import { revalidateActor } from '../authorization/actor-revalidation.js';
 import { accessDetails, toDetail } from './user-view.js';
 import type { InviteDto, UserDetail } from './users.dto.js';
 
@@ -75,7 +75,7 @@ export class InvitationService {
     const { detail, delivery } = await this.prisma
       .$transaction(async (tx) => {
         await this.access.lockUsers(tx, [auth.userId]);
-        const actor = await reloadActiveActor(tx, this.access, auth.userId);
+        const actor = await revalidateActor(tx, this.access, auth, USERS_MANAGE);
         policy.assertCanChange(actor, '', null, after);
         if (await tx.user.findUnique({ where: { email: input.email }, select: { id: true } })) {
           throw duplicateEmail();
@@ -146,7 +146,7 @@ export class InvitationService {
     const policy = new AccessPolicy(await this.access.loadCatalog());
     const delivery = await this.prisma.$transaction(async (tx) => {
       await this.access.lockUsers(tx, [auth.userId, userId]);
-      const actor = await reloadActiveActor(tx, this.access, auth.userId);
+      const actor = await revalidateActor(tx, this.access, auth, USERS_MANAGE);
       const target = await this.access.findAccess(userId, tx);
       if (!target) throw notFound();
       policy.assertCanManage(actor, target.id, target.role);

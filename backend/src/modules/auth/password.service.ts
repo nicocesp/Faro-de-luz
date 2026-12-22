@@ -5,6 +5,7 @@ import { AttemptLimiter } from '../../common/security/attempt-limiter.js';
 import { PasswordHasher } from '../../common/security/password-hasher.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
 import { AccessRepository } from '../authorization/access-repository.js';
+import { revalidateActor } from '../authorization/actor-revalidation.js';
 import type { AuthContext } from './auth-context.js';
 
 function rejected(field: string, message: string): ApiException {
@@ -17,7 +18,8 @@ function rejected(field: string, message: string): ApiException {
  * Cambio de contraseña autenticado (DOC-15 §4, API-T23): verifica la actual,
  * exige una nueva distinta y, en una sola transacción, cambia el hash, revoca
  * todas las sesiones (incluida la actual) y los enlaces de recuperación
- * pendientes (F03-H01), y lo audita. Una contraseña actual errónea responde
+ * pendientes (F03-H01), y lo audita. Dentro de la transacción se revalida la
+ * sesión que pidió el cambio (F03-H02). Una contraseña actual errónea responde
  * 422, no 401, para que el CMS no la confunda con una sesión vencida.
  */
 @Injectable()
@@ -52,6 +54,7 @@ export class PasswordService {
     const now = new Date();
     await this.prisma.$transaction(async (tx) => {
       await this.access.lockUsers(tx, [auth.userId]);
+      await revalidateActor(tx, this.access, auth);
       const current = await tx.user.findUnique({
         where: { id: auth.userId },
         select: { status: true, passwordHash: true },
