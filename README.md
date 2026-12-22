@@ -60,7 +60,8 @@ Las versiones están fijadas (sin `^` ni `~`) en cada `package.json` y en los lo
 | @angular/forms (formularios del CMS)                     | 22.3.4                                              |
 
 > **Documentos internos.** El repositorio público no incluye los documentos de la
-> iglesia (`docs/vigente/`, `docs/historico/` y `docs/README.md`): se conservan aparte.
+> iglesia (`docs/vigente/`, `docs/historico/`, `docs/auditorias/` y `docs/README.md`):
+> se conservan solo en la carpeta de trabajo, fuera de Git.
 > Sin ellos, las referencias a esas rutas no resuelven y `npm run test:contract`
 > (y con él `npm run verify` del backend) falla.
 
@@ -73,6 +74,7 @@ faro-de-luz/
 ├── docs/
 │   ├── arquitectura/   Reglas de dependencia, convenciones y decisiones
 │   ├── operacion/      Persistencia, autenticación y propietario inicial
+│   ├── auditorias/     Informes de auditoría por fase (fuera de Git)
 │   ├── vigente/        Documentos de referencia aprobados (no se editan)
 │   └── historico/      Versiones anteriores, no usar para implementar
 ├── scripts/            Comprobación de puertos y de Compose, y validación completa
