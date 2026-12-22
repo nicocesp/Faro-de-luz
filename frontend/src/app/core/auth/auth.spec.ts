@@ -12,7 +12,8 @@ import { firstValueFrom } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
 import { safeReturnUrl } from './auth.guards';
 import { AuthService, type SessionUser } from './auth.service';
-import { apiErrorMessage, characterCount, passwordLength } from '../../shared/forms/validators';
+import { characterCount, passwordLength } from '../../shared/forms/validators';
+import { apiErrorMessage } from '../api/api-error-message';
 
 export const SYNTHETIC_USER: SessionUser = {
   id: '00000000-0000-4000-8000-000000000001',

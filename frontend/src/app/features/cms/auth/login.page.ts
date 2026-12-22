@@ -3,12 +3,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { safeReturnUrl } from '../../../core/auth/auth.guards';
 import { AuthService } from '../../../core/auth/auth.service';
-import {
-  apiErrorMessage,
-  EMAIL_VALIDATORS,
-  LOGIN_PASSWORD,
-  passwordLength,
-} from '../../../shared/forms/validators';
+import { apiErrorMessage } from '../../../core/api/api-error-message';
+import { EMAIL_VALIDATORS, LOGIN_PASSWORD, passwordLength } from '../../../shared/forms/validators';
 
 /** Ingreso al CMS (POST /auth/login). Sin registro público: las cuentas llegan por invitación. */
 @Component({

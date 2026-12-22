@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
-import { apiErrorMessage, EMAIL_VALIDATORS } from '../../../shared/forms/validators';
+import { apiErrorMessage } from '../../../core/api/api-error-message';
+import { EMAIL_VALIDATORS } from '../../../shared/forms/validators';
 
 /**
  * Solicitud de recuperación (POST /auth/recovery). La API responde 202 exista o

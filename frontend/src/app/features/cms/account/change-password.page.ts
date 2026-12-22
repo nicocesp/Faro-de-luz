@@ -2,9 +2,10 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { apiErrorMessage } from '../../../core/api/api-error-message';
 import {
-  apiErrorMessage,
   LOGIN_PASSWORD,
+  confirmationInvalid,
   matchingPasswords,
   NEW_PASSWORD,
   passwordLength,
@@ -92,8 +93,7 @@ export class ChangePasswordPage {
   }
 
   protected mismatch(): boolean {
-    const confirmation = this.form.controls.confirmation;
-    return confirmation.touched && (this.form.hasError('mismatch') || !confirmation.value);
+    return confirmationInvalid(this.form);
   }
 
   protected async submit(): Promise<void> {

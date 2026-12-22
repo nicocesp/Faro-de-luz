@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { API_BASE_URL } from '../api/api-base-url';
+import { LOGIN_URL } from './auth.guards';
 import { AuthService } from './auth.service';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -29,7 +30,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     catchError((error: unknown) => {
       if (error instanceof HttpErrorResponse && error.status === 401 && auth.user() !== null) {
         auth.clear();
-        void router.navigateByUrl('/cms/ingresar');
+        void router.navigateByUrl(LOGIN_URL);
       }
       return throwError(() => error);
     }),
