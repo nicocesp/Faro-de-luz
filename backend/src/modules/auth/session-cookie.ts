@@ -1,4 +1,5 @@
-import { SESSION_TTL_MS } from '../authorization/auth-context.js';
+/** Vida fija de la sesión (DOC-15 §4): 8 horas, sin renovación. */
+export const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 
 /**
  * Cookie de sesión del contrato: prefijo __Host- (obliga a Secure, Path=/ y sin

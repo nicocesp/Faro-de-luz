@@ -17,8 +17,3 @@ declare module 'fastify' {
     auth?: AuthContext;
   }
 }
-
-/** Duraciones aprobadas en DOC-15 §4 (TTL inicial propuesto). */
-export const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
-export const INVITATION_TTL_MS = 48 * 60 * 60 * 1000;
-export const RECOVERY_TTL_MS = 30 * 60 * 1000;

@@ -4,7 +4,8 @@ import { generateSecretToken, sha256Hex } from '../../common/security/secret-tok
 import type { Db } from '../../infrastructure/persistence/db.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
 import { AccessRepository } from '../authorization/access-repository.js';
-import { type AuthContext, SESSION_TTL_MS } from '../authorization/auth-context.js';
+import type { AuthContext } from '../authorization/auth-context.js';
+import { SESSION_TTL_MS } from './session-cookie.js';
 
 export interface IssuedSession {
   readonly token: string;

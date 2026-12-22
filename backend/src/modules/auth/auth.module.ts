@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { SecurityModule } from '../../common/security/security.module.js';
 import { MailModule } from '../../infrastructure/mail/mail.module.js';
+import { AccessTokensModule } from '../access-tokens/access-tokens.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { AuthorizationModule } from '../authorization/authorization.module.js';
 import { UsersModule } from '../users/users.module.js';
@@ -13,7 +14,14 @@ import { SessionService } from './session.service.js';
 
 /** Autenticación: login, sesión, CSRF, recuperación, invitación y contraseña. */
 @Module({
-  imports: [SecurityModule, AuthorizationModule, AuditModule, MailModule, UsersModule],
+  imports: [
+    SecurityModule,
+    AccessTokensModule,
+    AuthorizationModule,
+    AuditModule,
+    MailModule,
+    UsersModule,
+  ],
   controllers: [AuthController],
   providers: [SessionService, CsrfService, LoginService, PasswordService, RecoveryService],
   exports: [SessionService, CsrfService],
