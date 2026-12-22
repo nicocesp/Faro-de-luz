@@ -3,8 +3,8 @@ import { PrismaClient } from '../../../generated/prisma/client.js';
 import { forbidden } from '../authorization/access-policy.js';
 import { AccessRepository } from '../authorization/access-repository.js';
 import type { AuthContext } from '../authorization/auth-context.js';
-import { notFound } from './invitation.service.js';
 import { toDetail, toSummary } from './user-view.js';
+import { notFound } from './users.errors.js';
 import type { PageInfo, UserDetail, UserSummary } from './users.dto.js';
 
 /** Consultas de colaboradores y del catálogo de roles/permisos. */

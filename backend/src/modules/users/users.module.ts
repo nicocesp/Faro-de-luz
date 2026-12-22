@@ -13,6 +13,5 @@ import { UsersQueryService } from './users-query.service.js';
   imports: [SecurityModule, AccessTokensModule, AuthorizationModule, AuditModule, MailModule],
   controllers: [UsersController],
   providers: [UsersQueryService, InvitationService, UserAccessService],
-  exports: [InvitationService],
 })
 export class UsersModule {}

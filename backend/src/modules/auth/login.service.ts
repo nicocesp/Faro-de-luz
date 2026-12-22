@@ -4,7 +4,7 @@ import { ApiException, ErrorCode } from '../../common/errors/api-error.js';
 import { AttemptLimiter } from '../../common/security/attempt-limiter.js';
 import { PasswordHasher } from '../../common/security/password-hasher.js';
 import { AuditAction, AuditLog } from '../audit/audit-log.js';
-import { AccessRepository } from '../authorization/access-repository.js';
+import { AccessRepository, type UserAccess } from '../authorization/access-repository.js';
 import { type IssuedSession, SessionService } from './session.service.js';
 
 export function invalidCredentials(): ApiException {
@@ -31,7 +31,7 @@ export class LoginService {
     email: string,
     password: string,
     ip: string,
-  ): Promise<IssuedSession & { userId: string }> {
+  ): Promise<IssuedSession & { user: UserAccess }> {
     const accountKey = `login:account:${email}`;
     this.limiter.consume([`login:ip:${ip}`, accountKey]);
 
@@ -70,6 +70,8 @@ export class LoginService {
       return issued;
     });
     this.limiter.reset(accountKey);
-    return { ...session, userId: user.id };
+    const access = await this.access.findAccess(user.id);
+    if (!access) throw new Error('Usuario de la sesión no encontrado');
+    return { ...session, user: access };
   }
 }

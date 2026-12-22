@@ -6,8 +6,8 @@ import { AccessPolicy, USERS_MANAGE } from '../authorization/access-policy.js';
 import { AccessRepository } from '../authorization/access-repository.js';
 import type { AuthContext } from '../authorization/auth-context.js';
 import { revalidateActor } from '../authorization/actor-revalidation.js';
-import { notFound } from './invitation.service.js';
 import { accessDetails, toDetail } from './user-view.js';
+import { notFound } from './users.errors.js';
 import type { AccessDto, UserDetail, UserPatchDto } from './users.dto.js';
 
 /**
